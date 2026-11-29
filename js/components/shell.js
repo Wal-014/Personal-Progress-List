@@ -88,6 +88,21 @@ function shellPageTitle() {
     return `<div class=page-title><button data-act=tab data-v=home aria-label="${t('home')}" title="${t('home')}">${ICONS.navHome}</button>${wish ? `<button data-act=tab data-v=wish aria-label="${t('back2')}">${ICONS.actionBack}</button>` : ''}<h2 id=screen-title tabindex=-1>${icon}${escapeHtml(title)}</h2>${primary}</div>`;
 }
 
+/** The floating Back to top button shows once the page has scrolled past one screen. CSS keeps it to phones and short screens. */
+function syncBackToTop() {
+    const button = qs('#back-top');
+    if (!button)
+        return;
+    const hide = window.scrollY < innerHeight;
+    if (button.hidden != hide)
+        button.hidden = hide;
+}
+
+function backToTop() {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    (qs('#screen-title') || qs('#shell-menu'))?.focus({ preventScroll: true });
+}
+
 let notificationCount;
 
 function syncNotificationCount(count) {
@@ -113,7 +128,7 @@ function sharedShell(screen) {
     const count = notifications().length;
     const utilities = canEdit() ? `<div class=shell-utilities><span id=cloud-header class=cloud-header>${cloudHeaderStatus()}</span><button class=sq data-act=bell aria-haspopup=dialog aria-label="${t('bell')}${count ? ` (${count})` : ''}">${ICONS.actionBell}${count ? `<b class=bdg aria-hidden=true>${count}</b>` : ''}</button></div>` : '';
     const notificationPaints = ['notice', 'pending'].map(section => `<linearGradient id="notification-${section}-metal" href="#nav-metal"><stop class="notification-ink"/><stop offset=".32" class="notification-ink"/><stop offset=".43" class="notification-glint"/><stop offset=".56" class="notification-ink"/><stop offset=".82" class="notification-glint"/><stop offset="1" class="notification-ink"/></linearGradient>`).join('');
-    return `<div class=app-shell><svg class=shell-paints width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="nav-metal" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop class="nav-ink"/><stop offset=".32" class="nav-ink"/><stop offset=".43" class="nav-glint"/><stop offset=".56" class="nav-ink"/><stop offset=".82" class="nav-glint"/><stop offset="1" class="nav-ink"/></linearGradient>${notificationPaints}<linearGradient id="action-metal" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="20" y2="20"><stop class="action-edge"/><stop offset=".42" class="action-edge"/><stop offset=".55" class="action-glint"/><stop offset=".72" class="action-edge"/><stop offset="1" class="action-glint"/></linearGradient></defs></svg><aside id=shell-sidebar class=shell-sidebar aria-label="${t('nav')}"><div class=shell-drawer-header><button type=button data-act=drawerclose aria-label="${t('closeMenu')}" title="${t('closeMenu')}">${ICONS.actionBack}</button></div><div class=shell-identity>${profileSwitcher()}</div>${shellNavigation()}${shellFooter()}</aside><button class=drawer-backdrop data-act=drawerclose tabindex=-1 aria-label="${t('close')}" hidden></button><div class=shell-content><header class=shell-header><button id=shell-menu class=shell-menu data-act=drawer aria-expanded=false aria-controls=shell-sidebar aria-label="${t('nav')}">${ICONS.menu}</button><div class=shell-brand><span class=shell-brand-frame>${ICONS.app}</span><h1>Personal Progress List</h1></div>${utilities}</header><main class="shell-main${ui.tab == 'home' ? ' home hl' : isListTab() ? ' wide' : ''}">${shellPageTitle()}${ui.tab == 'home' ? screen : `<div class=${isListTab() ? 'list-surface' : 'legacy-surface'}>${screen}</div>`}</main></div></div>`;
+    return `<div class=app-shell><svg class=shell-paints width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="nav-metal" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop class="nav-ink"/><stop offset=".32" class="nav-ink"/><stop offset=".43" class="nav-glint"/><stop offset=".56" class="nav-ink"/><stop offset=".82" class="nav-glint"/><stop offset="1" class="nav-ink"/></linearGradient>${notificationPaints}<linearGradient id="action-metal" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="20" y2="20"><stop class="action-edge"/><stop offset=".42" class="action-edge"/><stop offset=".55" class="action-glint"/><stop offset=".72" class="action-edge"/><stop offset="1" class="action-glint"/></linearGradient></defs></svg><aside id=shell-sidebar class=shell-sidebar aria-label="${t('nav')}"><div class=shell-drawer-header><button type=button data-act=drawerclose aria-label="${t('closeMenu')}" title="${t('closeMenu')}">${ICONS.actionBack}</button></div><div class=shell-identity>${profileSwitcher()}</div>${shellNavigation()}${shellFooter()}</aside><button class=drawer-backdrop data-act=drawerclose tabindex=-1 aria-label="${t('close')}" hidden></button><div class=shell-content><header class=shell-header><button id=shell-menu class=shell-menu data-act=drawer aria-expanded=false aria-controls=shell-sidebar aria-label="${t('nav')}">${ICONS.menu}</button><div class=shell-brand><span class=shell-brand-frame>${ICONS.app}</span><h1>Personal Progress List</h1></div>${utilities}</header><main class="shell-main${ui.tab == 'home' ? ' home hl' : isListTab() ? ' wide' : ''}">${shellPageTitle()}${ui.tab == 'home' ? screen : `<div class=${isListTab() ? 'list-surface' : 'legacy-surface'}>${screen}</div>`}</main></div><button type=button id=back-top class=back-top data-act=backtop aria-label="${t('backTop')}" title="${t('backTop')}" hidden>${ICONS.actionTop}</button></div>`;
 }
 
 function rankingStatusRows() {

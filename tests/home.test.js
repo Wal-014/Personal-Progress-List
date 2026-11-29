@@ -202,6 +202,31 @@ test('stats summary and both screens share totals, include recorded zeros and ex
     });
 });
 
+test('Home keeps the page position when it is redrawn and starts at the top when opened from another screen', () => {
+    const { app, context, root } = homeApp();
+    const page = context.document.scrollingElement = { scrollTop: 0 }, main = {};
+    context.getComputedStyle = () => ({ overflowY: 'visible' });
+    context.document.querySelector = selector => selector == '#app' ? root : selector == '.shell-main' ? main : null;
+    app("ui.tab = 'home'; render()");
+    page.scrollTop = 700;
+    app('render()');
+    assert.equal(page.scrollTop, 700);
+    app("ui.tab = 'stats'; render(); ui.tab = 'home'; render()");
+    assert.equal(page.scrollTop, 0);
+});
+
+test('every screen carries one hidden, labelled Back to top button wired to its action', () => {
+    const { app, root } = homeApp();
+    for (const tab of ['home', 'classic', 'wish', 'stats']) {
+        app(`ui.tab = '${tab}'; render()`);
+        assert.equal(root.innerHTML.match(/id=back-top/g)?.length, 1, tab);
+        assert.match(root.innerHTML, /<button type=button id=back-top class=back-top data-act=backtop aria-label="Back to top" title="Back to top" hidden><svg/);
+    }
+    app("ui.lang = 'es'; render()");
+    assert.match(root.innerHTML, /aria-label="Volver arriba"/);
+    assert.equal(typeof app('ACTIONS.backtop'), 'function');
+});
+
 test('every screen uses the shared shell, active destination and page actions', () => {
     const { app, root } = homeApp();
     for (const tab of ['home', 'classic', 'platform', 'wish', 'stats']) {

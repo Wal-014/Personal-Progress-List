@@ -115,6 +115,7 @@ const ACTIONS = {
     adelete: a => confirmAccountDeletion(a),
     asignout: a => signOutFromMenu(a),
     csync: () => retryCloudSync(),
+    backtop: () => backToTop(),
     tab(a) {
         ui.tab = a.dataset.v;
         resetListFilters();
@@ -603,6 +604,7 @@ function onPaneScroll({ target: pane }) {
 }
 
 document.addEventListener('scroll', onPaneScroll, { capture: true, passive: true });
+window.addEventListener('scroll', () => syncBackToTop(), { passive: true });
 
 const invalidForms = new WeakSet();
 
@@ -751,6 +753,15 @@ document.addEventListener('focusin', e => {
     if (e.target.dataset?.compareSlot != null)
         setComparisonTarget(+e.target.dataset.compareSlot);
 });
+
+/** Browsers do not scroll to a focused control that is already inside the viewport, even when the sticky level actions cover it. */
+function revealFocusUnderActions({ target }) {
+    const bar = target.closest?.('.rcol, dialog .box')?.querySelector('.level-action-bar');
+    if (bar && !bar.contains(target) && target.getBoundingClientRect().bottom > bar.getBoundingClientRect().top)
+        target.scrollIntoView({ block: 'nearest' });
+}
+
+document.addEventListener('focusin', revealFocusUnderActions);
 
 /** Arrow keys move through a comparison picker's options, wrapping around, and Escape returns to its search box; true when the key was handled. */
 function comparePickerKeydown(e) {

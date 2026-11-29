@@ -31,6 +31,7 @@
   --dropdown-decelerate: var(--motion-easing);
   --dropdown-accelerate: var(--motion-easing);
   --dropdown-offset: translateY(-6px);
+  --level-action-height: calc(var(--size-control) + 2 * var(--space-8) + var(--size-border) + env(safe-area-inset-bottom));
   --hover-motion: var(--motion-hover) var(--motion-easing);
   --hover-surface: color-mix(in srgb, var(--color-surface-elevated) 96%, var(--color-text));
   --hover-edge: color-mix(in srgb, var(--color-accent) 42%, var(--color-border));
@@ -5589,7 +5590,6 @@ input[type=checkbox]:checked::after {
   overscroll-behavior: contain;
 }
 :is(.list-surface .rcol, .modal .box):has(.level-action-bar) {
-  --level-action-height: calc(var(--size-control) + 2 * var(--space-8) + var(--size-border) + env(safe-area-inset-bottom));
   /* Include the modal box's bottom gutter and clearance for focused controls. */
   scroll-padding-block-end: calc(var(--level-action-height) + var(--space-24));
 }
@@ -5630,6 +5630,52 @@ input[type=checkbox]:checked::after {
 }
 @media (min-width: 600px) and (max-height: 640px) {
   .lh .list-search { flex-basis: 160px; }
+}
+
+/* Phones and short screens scroll the whole page, so the app header and the page title move out of the way. */
+@media (max-width: 900px), (max-height: 500px) {
+  .shell-content:has(.list-surface, .legacy-surface) { height: auto; display: block; }
+  .shell-main:has(> .list-surface, > .legacy-surface), .legacy-surface:has(> .wh + .wl) { display: block; }
+  .list-surface .split { height: auto; }
+  .shell-main > .legacy-surface, .list-surface #lw, .list-surface .rcol, .legacy-surface > .wl { overflow: visible; }
+  html:has(.list-surface .rcol .level-action-bar) { scroll-padding-block-end: calc(var(--level-action-height) + var(--space-24)); }
+}
+
+/* Short screens wide enough for two panes keep the detail in view beside the list. */
+@media (min-width: 901px) and (max-height: 500px) {
+  .list-surface .rcol {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100dvh;
+    overflow: auto;
+  }
+}
+
+.back-top { display: none; }
+@media (max-width: 900px), (max-height: 500px) {
+  .back-top:not([hidden]) {
+    position: fixed;
+    right: calc(var(--space-16) + env(safe-area-inset-right));
+    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: var(--size-border) solid var(--color-accent);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-panel);
+    cursor: pointer;
+  }
+  .back-top > .i { width: 22px; height: 22px; }
+  .back-top:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  /* Clear the sticky level actions instead of covering their buttons. */
+  body:has(.rcol.has .level-action-bar) .back-top { bottom: calc(var(--level-action-height) + var(--space-16)); }
+  body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none; }
 }
 
 .tag-manager h2 { display: flex; align-items: center; gap: var(--space-8); }

@@ -7,6 +7,9 @@ const qs = s => document.querySelector(s);
 
 const SCROLL_PANES = '#lw, .shell-main > .legacy-surface, .legacy-surface > .wl';
 
+/** The element that scrolls a pane: the pane itself, or the page on phones and short screens, where panes do not scroll on their own. */
+const scrollerOf = pane => pane && getComputedStyle(pane).overflowY == 'visible' ? document.scrollingElement : pane;
+
 function scrollEdges({ scrollTop, clientHeight, scrollHeight }) {
     const maxScroll = scrollHeight - clientHeight;
     return { top: maxScroll > 1 && scrollTop > 1, bottom: maxScroll > 1 && maxScroll - scrollTop > 1 };
