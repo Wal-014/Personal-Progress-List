@@ -357,7 +357,7 @@ test('picking a result drops the next page already in flight', async () => {
 
 test('picking a result fills the level fields and preserves typed values', async () => {
     const form = searchForm();
-    form.load(['js/components/levels.js']);
+    form.load(['js/components/list-view.js', 'js/components/levels.js']);
     form.app(`ui.lang = 'en'; profile = emptyProfile();
         aredlCache = [{ k: 'd', i: 1, n: 'Honeycomb', p: 12 }];
         demonlistCache = [[1, 34]]`);

@@ -55,6 +55,7 @@ const SHELL = [
   "js/components/empty-list.js",
   "js/components/deaths-input.js",
   "js/components/duration-input.js",
+  "js/components/list-view.js",
   "js/components/levels.js",
   "js/components/wishlists.js",
   "js/notifications.js",
