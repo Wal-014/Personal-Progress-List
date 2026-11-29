@@ -9,7 +9,8 @@ export const syncScripts = ['js/sync.js', 'js/local-migration.js'];
  * `transform` maps a file to a function that rewrites its source, for constants a test needs to flip.
  */
 export function loadScripts(files, globals = {}, { transform = {} } = {}) {
-    const context = vm.createContext({ canEdit: () => true, ...globals });
+    // Without a fetch of its own, a test runs offline: every request fails at once.
+    const context = vm.createContext({ canEdit: () => true, fetch: () => Promise.reject(Error('offline test')), ...globals });
     const source = file => (transform[file] || (code => code))(readFileSync(file, 'utf8'));
     const load = more => more.forEach(file => vm.runInContext(source(file), context, { filename: file }));
     load(files);

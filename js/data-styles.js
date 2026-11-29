@@ -13,7 +13,8 @@ const DATA_STYLES = Object.freeze([
     Object.freeze(['data-pct', '--pct', isDataStylePercent]),
     Object.freeze(['data-from', '--from', isDataStylePercent]),
     Object.freeze(['data-tag-color', '--tag-color', value => isHexColor(value) || value === 'var(--fg)']),
-    Object.freeze(['data-swatch', '--swatch', isHexColor])
+    Object.freeze(['data-swatch', '--swatch', isHexColor]),
+    Object.freeze(['data-tier-color', '--tier-color', isHexColor])
 ]);
 const DATA_STYLE_SELECTOR = DATA_STYLES.map(([attribute]) => `[${attribute}]`).join(', ');
 

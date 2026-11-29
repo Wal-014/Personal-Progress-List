@@ -143,8 +143,9 @@ function detail(level) {
     ].join('');
     const fact = (label, value) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
     const identity = fact(t('creator'), orDash(level.creator)) + fact('ID', orDash(level.levelId)) + fact(t('diff'), difficultyLabel(level));
-    const externalRank = level.ar?.s == 'n' ? t('listRankUnlisted') : level.ar?.s == 'r' && level.ar.p == null ? t('listRankListed') : aredlTopValue(level.ar);
-    const ranks = fact(level.kind == 'platform' ? 'AREPL' : 'AREDL', externalRank) + (level.kind == 'platform' ? '' : fact('GDL', level.gdl == null ? '—' : '#' + level.gdl));
+    const externalRank = level.ar?.s == 'r' && level.ar.p == null ? t('listRankListed') : aredlTopValue(level.ar);
+    const ranks = fact(level.kind == 'platform' ? 'AREPL' : 'AREDL', externalRank) + (level.kind == 'platform' ? '' : fact('GDL', level.gdl == null ? '—' : '#' + level.gdl))
+        + `<div><dt>NLW</dt><dd id=nlw-detail>${nlwReadout(level)}</dd></div>`;
     return `<div class=box>${thumbnail ? `<div class=hero data-th="${escapeHtml(thumbnail)}" data-th-small="${escapeHtml(thumbUrl(level))}"></div>` : ''}<h2 id=level-panel-heading tabindex=-1>${escapeHtml(level.name)}</h2>
 <div class=level-identity><dl>${identity}</dl></div><dl class=detail-ranks>${ranks}</dl>
 <div${sections ? ' class=dgrid' : ''}>${sections || `<p class=by>${t('noAdditionalDetails')}</p>`}
@@ -171,7 +172,7 @@ function renderTagSuggestions() {
 }
 
 /** Level fields whose meaning is not obvious from their label. */
-const FIELD_HELP = new Set(['pos', 'ap', 'gdl', 'attN', 'attC', 'enj', 'lik', 'tags', 'notes']);
+const FIELD_HELP = new Set(['pos', 'ap', 'gdl', 'nlw', 'attN', 'attC', 'enj', 'lik', 'tags', 'notes']);
 
 /** A field label, followed by its ? explanation when the field has one. */
 function fieldLabel(key, label, forId = 'fm-' + key) {
@@ -205,7 +206,7 @@ function levelForm(level) {
     const levelData = level || { tags: [], ar: { s: 'n' }, kind };
     const rankPosition = rankedIds(kind).indexOf(level?.id) + 1 || '', maximum = maxRankPosition(kind, level?.id);
     const readout = (field, label, value) => `${fieldLabel(field, t(label))}<output id=fm-${field} name=${field}>${escapeHtml(value)}</output>`;
-    const ranks = `<div class=level-ranks><div>${readout('ap', kind == 'platform' ? 'apPlatform' : 'ap', aredlTopValue(levelData.ar))}</div><div id=fm-gdl-field${kind == 'platform' ? ' hidden' : ''}>${readout('gdl', 'gdlTop', kind == 'platform' || levelData.gdl == null ? '—' : '#' + levelData.gdl)}</div></div>`;
+    const ranks = `<div class=level-ranks><div>${readout('ap', kind == 'platform' ? 'apPlatform' : 'ap', aredlTopValue(levelData.ar))}</div><div id=fm-gdl-field${kind == 'platform' ? ' hidden' : ''}>${readout('gdl', 'gdlTop', kind == 'platform' || levelData.gdl == null ? '—' : '#' + levelData.gdl)}</div><div>${fieldLabel('nlw', t('nlwTier'))}<output id=fm-nlw name=nlw>${nlwReadout(levelData)}</output></div></div>`;
     const attempts = ['attN', 'attC'].map(key => formField(key, levelData[key], 'number', 'min=0 step=1')).join('');
     const times = ['tN', 'tP', 'tPC'].map(key => durationInput(key, levelData[key])).join('');
     const totals = `<div class=level-totals><div>${readout('attT', 'attT', totalAttempts(levelData))}</div><div>${readout('tT', 'tT', durationClock(totalSeconds(levelData)))}</div></div>`;
