@@ -40,4 +40,10 @@ If the relay ever moves to another account or name, its URL changes: update `LEV
 
 To try it against a local copy of the site, run `npm install` here (it allows workerd's install script, which `wrangler dev` needs), then `npx wrangler dev --var ALLOWED_ORIGINS:http://127.0.0.1:8790`, and serve the site on that port.
 
+## Levels GDHistory does not have
+
+GDHistory is an archive, not a copy of the game's servers: it holds the levels its own crawls of the public Geometry Dash servers happened to see, plus levels from save files and JSON lists uploaded by its users. Uploads need an account, and only the operator (Cvolton) creates accounts, so there is no public form to add or request a level ([privacy policy, section 2](https://history.geometrydash.eu/privacy/)). A level it never saw is missing from every endpoint, so the relay returns `{"levels": []}` with status 200 and the app says "Level not found: nothing in GDHistory or the community sheet matches." That message only describes these two sources; it never claims the level does not exist in the game. Relay or GDHistory failures keep their own messages (`gdNoneRated`, `gdNoUnrated`, `gdDown`).
+
+Example checked on 2026-11-29 ([#393](https://github.com/Wal-014/Personal-Progress-List/issues/393)): `hot fire v1wut` (ID 134599984, uploaded around 2026-02-28 according to GDHistory's date estimator) is on the game servers but not in GDHistory. `/api/v1/level/134599984/` answers 404 `{"success": false}`, and searching by ID or name gives no hits. Coverage of that period is sparse rather than broken: 216 of the 2,001 IDs from 134599000 to 134601000 are archived, and the newest archived level is from the same day. The level appears in the app by itself once GDHistory archives it; asking the operator to add it is the only other route, and it is the site owner's call.
+
 Before relying on it, tell GDHistory's owner about the relay: its API documentation calls it unfinished and says nothing about use by other sites.
