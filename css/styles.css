@@ -4622,6 +4622,11 @@ main.home {
   background: var(--color-surface);
 }
 
+/* A trailing action wraps to its own row before it squeezes the heading. */
+.page-title > h2:has(+ button) {
+  flex-basis: auto;
+}
+
 .shell-main > *, .shell-main .split > *, .shell-main .wh .info {
   min-width: 0;
 }
