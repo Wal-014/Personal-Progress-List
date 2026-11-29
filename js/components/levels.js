@@ -348,13 +348,13 @@ function focusLevelPanel() {
 function selectLevel(id) {
     if (findLevel(id)?.kind !== ui.tab)
         return;
-    ui.listReturnY = qs('#lw').scrollTop;
+    ui.listReturnY = scrollerOf(qs('#lw')).scrollTop;
     ui.sel = id;
     ui.edit = 0;
     document.querySelectorAll('.lv.sel').forEach(c => c.classList.remove('sel'));
     qs(`.lv[data-id="${CSS.escape(id)}"]`)?.classList.add('sel');
     renderPanel();
-    qs('.rcol').scrollTop = 0;
+    scrollerOf(qs('.rcol')).scrollTop = 0;
     if (innerWidth <= 900)
         focusLevelPanel();
 }
