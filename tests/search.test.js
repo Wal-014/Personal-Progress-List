@@ -357,7 +357,7 @@ test('picking a result drops the next page already in flight', async () => {
 
 test('picking a result fills the level fields and preserves typed values', async () => {
     const form = searchForm();
-    form.load(['js/components/list-view.js', 'js/components/levels.js']);
+    form.load(['js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/levels.js']);
     form.app(`ui.lang = 'en'; profile = emptyProfile();
         aredlCache = [{ k: 'd', i: 1, n: 'Honeycomb', p: 12 }];
         demonlistCache = [[1, 34]]`);
@@ -366,6 +366,7 @@ test('picking a result fills the level fields and preserves typed values', async
     const typed = { pos: '1', attN: '120', attC: '5', tN_m: '15', tP_s: '20', notes: 'Practice the ending', tg: 'Progress' };
     for (const [name, value] of Object.entries(typed))
         fields[name] = { value };
+    fields.nlw = { value: '' };
     form.type('comb');
     await form.tick(400);
     form.pick();

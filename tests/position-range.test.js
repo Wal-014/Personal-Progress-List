@@ -4,7 +4,7 @@ import { emptyDurationFields, loadScripts } from './load-scripts.js';
 
 function fixture() {
     const nodes = Object.fromEntries(['#lf-face', '#lf-diffT', '#gdq', '#fm-pos-hint'].map(key => [key, { textContent: '', setCustomValidity() {} }]));
-    const f = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js', 'js/components/search.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/components/list-view.js', 'js/components/levels.js', 'js/events.js'], {
+    const f = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js', 'js/components/search.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/levels.js', 'js/events.js'], {
         localStorage: {}, clearTimeout, Event,
         document: { querySelector: key => nodes[key], body: {}, addEventListener() {} },
         window: { addEventListener() {} },
@@ -44,7 +44,7 @@ test('an empty list permits position one', () => {
 
 test('picking another kind refreshes bounds and hint without changing the typed position', () => {
     const f = fixture();
-    const form = { id: 'fm', dataset: { id: 'c0' }, elements: { kind: { value: 'classic' }, pos: { value: '6', max: '6' } } };
+    const form = { id: 'fm', dataset: { id: 'c0' }, elements: { kind: { value: 'classic' }, pos: { value: '6', max: '6' }, ...Object.fromEntries(['lid', 'name', 'creator', 'diff', 'rating', 'nlw'].map(key => [key, { value: '' }])) } };
     for (const [kind, max] of [['platform', 2], ['classic', 6]]) {
         f.app('pickLevel')(form, { kind });
         assert.equal(+form.elements.pos.max, max);

@@ -183,6 +183,7 @@ function pickLevel(f, l) {
         updateRankPositionRange(f);
         fillAredlPosition(f);
         fillDemonlistPosition(f);
+        fillNlwTier(f);
     }
 }
 
