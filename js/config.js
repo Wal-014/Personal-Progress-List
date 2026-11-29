@@ -8,6 +8,7 @@ const APP_VERSION = '0.1.0-dev';
 const modeCube = '<rect x="9" y="6" width="20" height="20" rx="2"/><path d="M12.5 10.5h4v4h-4zM21.5 10.5h4v4h-4zM12.5 18.5h13v3h-13z"/>';
 const ICONS = {
     actionAdd: '<svg class=i viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M12 4v16M4 12h16"/></svg>',
+    actionTop: '<svg class=i viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M12 19V5m-7 7 7-7 7 7"/></svg>',
     actionBack: '<svg class=i viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="m14 5-7 7 7 7"/></svg>',
     actionCheck: '<svg class=i viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="m4 12 5 5L20 6"/></svg>',
     actionGlobe: '<svg class=i viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><circle cx=12 cy=12 r=9 /><ellipse cx=12 cy=12 rx=4 ry=9 /><path d="M3 12h18"/></svg>',

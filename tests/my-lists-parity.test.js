@@ -21,7 +21,8 @@ function fixture(width = 1366) {
     ], {
         document, innerWidth: width, CSS: { escape: String }, window: { addEventListener() {} },
         localStorage: {}, FormData: class extends URLSearchParams { constructor(form) { super(form.entries); } },
-        sharedShell: screen => screen, askConfirm: async () => true, syncDrawer() {}, initWishlistSort() {},
+        sharedShell: screen => screen, askConfirm: async () => true, syncDrawer() {}, syncBackToTop() {}, initWishlistSort() {},
+        getComputedStyle: () => ({ overflowY: 'auto' }),
         matchWithAredl() {}, matchWithDemonlist() {}, closeModal() {}, showToast() {}
     });
     app(`accountRendered = () => {};
@@ -146,15 +147,65 @@ test('filter hint responds to search, filters and order and stays hidden in bulk
     assert.equal(hint.hidden, true);
 });
 
+/** A phone's list pane: hidden behind the open level when the old screen is captured, shown again in the redrawn one. */
+const phoneList = () => {
+    let shown = false;
+    return { scrollTop: 0, innerHTML: '', getClientRects: () => shown ? [{}] : (shown = true, []) };
+};
+
 test('mobile Escape returns to the same card and remembered list scroll', async () => {
     const f = fixture(390);
-    f.nodes['#lw'] = { scrollTop: 0, getClientRects: () => [], innerHTML: '' };
+    f.nodes['#lw'] = phoneList();
     f.app('ui.listReturnY = 4100');
     f.keydown('Escape', selector => selector === '.rcol.has' ? {} : null);
     await new Promise(setImmediate);
     assert.equal(f.app('ui.sel'), null);
     assert.equal(f.nodes['#lw'].scrollTop, 4100);
     assert.equal(f.focused.at(-1), 'c1');
+});
+
+test('when the page scrolls instead of the panes, opening a level starts at the top and closing it returns to the list position', async () => {
+    const f = fixture(390);
+    const page = f.document.scrollingElement = { scrollTop: 2300 };
+    f.context.getComputedStyle = () => ({ overflowY: 'visible' });
+    f.nodes['#lw'] = phoneList();
+    f.nodes['.rcol'] = { classList: { toggle() {} }, dataset: {}, innerHTML: '', querySelector: () => null };
+    f.app('ui.sel = null; selectLevel("c2")');
+    assert.equal(f.app('ui.listReturnY'), 2300);
+    assert.equal(page.scrollTop, 0);
+    page.scrollTop = 150;
+    f.keydown('Escape', selector => selector === '.rcol.has' ? {} : null);
+    await new Promise(setImmediate);
+    assert.equal(f.app('ui.sel'), null);
+    assert.equal(page.scrollTop, 2300);
+});
+
+test('when the page scrolls, a redraw of the same screen keeps the page position and a new screen starts at the top', () => {
+    const f = fixture(390);
+    const page = f.document.scrollingElement = { scrollTop: 0 };
+    f.context.getComputedStyle = () => ({ overflowY: 'visible' });
+    f.nodes['#lw'] = { scrollTop: 0, innerHTML: '', getClientRects: () => [{}] };
+    f.app("ui.sel = null; render()");
+    page.scrollTop = 900;
+    f.app('render()');
+    assert.equal(page.scrollTop, 900);
+    f.app("ui.tab = 'platform'; render()");
+    assert.equal(page.scrollTop, 0);
+});
+
+test('a control that gets focus under the sticky level actions scrolls clear of them, and others stay put', () => {
+    const f = fixture();
+    const bar = { getBoundingClientRect: () => ({ top: 500 }), contains: node => node.inBar };
+    const field = (bottom, inBar = false) => {
+        const node = { inBar, scrolls: [], getBoundingClientRect: () => ({ bottom }), scrollIntoView: options => node.scrolls.push(options) };
+        node.closest = selector => selector == '.rcol, dialog .box' ? { querySelector: () => bar } : null;
+        return node;
+    };
+    const covered = field(540), clear = field(480), action = field(560, true), outside = { closest: () => null };
+    for (const target of [covered, clear, action, outside])
+        f.app('revealFocusUnderActions')({ target });
+    assert.deepEqual(JSON.parse(JSON.stringify(covered.scrolls)), [{ block: 'nearest' }]);
+    assert.deepEqual([clear.scrolls.length, action.scrolls.length], [0, 0]);
 });
 
 test('activating a tag in mobile detail returns to the filtered list and focuses its filter', () => {
