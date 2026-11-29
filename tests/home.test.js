@@ -198,7 +198,7 @@ test('stats summary and both screens share totals, include recorded zeros and ex
     assert.match(app('homeStats()'), />1500</);
     app('profile = emptyProfile()');
     assert.deepEqual(JSON.parse(JSON.stringify(app('statsSummary()'))), {
-        levelCount: 0, attemptTotal: 0, playSeconds: 0, playHours: 0, average: null, averageSeconds: null
+        levelCount: 0, attemptTotal: 0, playSeconds: 0, playHours: 0, average: null, averageSeconds: null, enjoymentCount: 0, enjoymentAverage: null
     });
 });
 
