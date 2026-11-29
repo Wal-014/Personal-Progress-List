@@ -408,7 +408,7 @@ test('rankings changes preserve metric, direction and comparison partner; all co
 test('existing totals and distributions remain before rankings and count all modes', () => {
     const app = statsApp();
     app(statsFixture);
-    assert.deepEqual(plainStats(app('statsSummary()')), { levelCount: 7, attemptTotal: 70, playSeconds: 131400, playHours: 37, average: 14, averageSeconds: 32850 });
+    assert.deepEqual(plainStats(app('statsSummary()')), { levelCount: 7, attemptTotal: 70, playSeconds: 131400, playHours: 37, average: 14, averageSeconds: 32850, enjoymentCount: 4, enjoymentAverage: 5.375 });
     const markup = app('stats()').replace(/<svg\b[^>]*aria-hidden=true[^>]*>[\s\S]*?<\/svg>/g, '');
     assert.match(markup, /<div class=kpi><small>Levels<\/small><b>7<\/b><div class=kpi-modes><div><small>Classic<\/small><b>6<\/b><\/div><div><small>Platformer<\/small><b>1<\/b><\/div><\/div><\/div>/);
     assert.match(markup, /<small>Total attempts<\/small><b>70<\/b><small class=kpi-sub>Average attempts per level<\/small><b class=kpi-sub-value>14<\/b>/);
@@ -422,6 +422,34 @@ test('existing totals and distributions remain before rankings and count all mod
     assert.ok(markup.indexOf('class=kpis') < markup.indexOf('id=timeline-well'));
     assert.ok(markup.indexOf('By difficulty') < markup.indexOf('id=rankings-well'));
     assert.ok(markup.indexOf('By year') < markup.indexOf('id=rankings-well'));
+});
+
+test('average enjoyment counts recorded zeros and decimals across both modes, and skips missing, invalid and wishlist scores', () => {
+    const app = statsApp();
+    app(`profile.levels = [
+        { kind: 'classic', enj: 0 }, { kind: 'classic', enj: 7.5 }, { kind: 'platform', enj: 9.2 },
+        { kind: 'classic', enj: null }, { kind: 'classic' }, { kind: 'classic', enj: '' }, { kind: 'classic', enj: '8' },
+        { kind: 'classic', enj: NaN }, { kind: 'classic', enj: Infinity }, { kind: 'classic', enj: -1 }, { kind: 'platform', enj: 10.5 }
+    ]; profile.wishlists = [{ id: 'w', name: 'W', items: [{ id: 'i', name: 'I', enj: 10 }] }]`);
+    const summary = plainStats(app('statsSummary()'));
+    assert.equal(summary.enjoymentCount, 3);
+    assert.ok(Math.abs(summary.enjoymentAverage - 16.7 / 3) < 1e-9);
+    assert.equal(summary.levelCount, 11);
+});
+
+test('the enjoyment card shows one localized decimal out of 10 and how many levels are scored', () => {
+    const app = statsApp();
+    const card = () => app('stats()').replace(/<svg\b[^>]*aria-hidden=true[^>]*>[\s\S]*?<\/svg>/g, '').match(/<div class="kpi kpi-pair"><small>Average enjoyment[\s\S]*?<\/b><\/div>|<div class="kpi kpi-pair"><small>Disfrutabilidad promedio[\s\S]*?<\/b><\/div>/)?.[0];
+    app(statsFixture);
+    assert.equal(card(), '<div class="kpi kpi-pair"><small>Average enjoyment</small><b>5.4<span class=kpi-scale>/10</span></b><small class=kpi-sub>Levels scored</small><b class=kpi-sub-value>4 of 7</b></div>');
+    app("ui.lang = 'es'");
+    assert.equal(card(), '<div class="kpi kpi-pair"><small>Disfrutabilidad promedio</small><b>5,4<span class=kpi-scale>/10</span></b><small class=kpi-sub>Niveles con puntuación</small><b class=kpi-sub-value>4 de 7</b></div>');
+    app("ui.lang = 'en'; profile.levels = [{ kind: 'classic', enj: 10 }, { kind: 'platform', enj: 10 }]");
+    assert.match(card(), /<b>10\.0<span class=kpi-scale>\/10<\/span><\/b>[\s\S]*<b class=kpi-sub-value>2 of 2<\/b>/);
+    app("profile.levels = [{ kind: 'classic', enj: 3.25 }]");
+    assert.match(card(), /<b>3\.3<span class=kpi-scale>/);
+    app("profile.levels = [{ kind: 'classic' }, { kind: 'classic', enj: null }]");
+    assert.match(card(), /<b>—<\/b><small class=kpi-sub>Levels scored<\/small><b class=kpi-sub-value>0 of 2<\/b>/);
 });
 
 test('the Levels card localizes its total and its Classic and Platformer counts', () => {
