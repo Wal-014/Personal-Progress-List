@@ -2614,6 +2614,11 @@ legend:has(> .help-tip) {
   gap: 8px;
 }
 
+/* Cards keep their content height; the list scrolls instead of squeezing them. */
+.wl > .wi {
+  flex: none;
+}
+
 .wi {
   position: relative;
   isolation: isolate;
@@ -2887,7 +2892,6 @@ legend:has(> .help-tip) {
 
 @media (max-width: 900px) {
   .wi {
-    flex-shrink: 0;
     grid-template-columns: 24px 42px minmax(0, 1fr) auto;
     grid-template-areas:
       "grip tile info face"
