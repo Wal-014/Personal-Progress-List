@@ -38,6 +38,11 @@ for (const token of css.matchAll(/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|
     start = token.index + 1;
 }
 
+test('wishlist cards keep their content height at every viewport size, so the list scrolls instead', () => {
+    const card = blocks.find(({ selector, parents }) => selector === '.wl > .wi' && !parents.length);
+    assert.ok(card?.declarations.includes('flex: none'));
+});
+
 test('level actions stick to the bottom of the panel scrollport', () => {
     const bar = blocks.find(({ selector }) => selector === '.level-action-bar');
     assert.ok(bar);
