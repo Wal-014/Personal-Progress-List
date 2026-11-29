@@ -45,6 +45,11 @@ test('level actions stick to the bottom of the panel scrollport', () => {
     assert.ok(bar.declarations.includes('inset-block-end: 0'));
 });
 
+test('a page heading followed by an action keeps its natural width, so the action wraps instead of squeezing it', () => {
+    const heading = blocks.find(({ selector, parents }) => selector === '.page-title > h2:has(+ button)' && !parents.length);
+    assert.ok(heading?.declarations.includes('flex-basis: auto'));
+});
+
 test('the responsive drawer header stays transparent and only its button catches clicks', () => {
     const header = blocks.find(({ selector }) => selector === '.shell-drawer-header');
     const button = blocks.find(({ selector }) => selector === '.shell-drawer-header > button');
