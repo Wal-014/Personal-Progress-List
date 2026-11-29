@@ -43,7 +43,7 @@ function pickListLevel(row, id) {
 
 function listSelectionControls() {
     const selection = currentLevelSelection();
-    if (!canEdit() || (!selection && !profile.levels.some(level => level.kind == ui.tab && matchesListFilters(level, ui.q, ui.tagFilter))))
+    if (!canEdit() || (!selection && !profile.levels.some(level => level.kind == ui.tab && matchesListFilters(level, listFilters()))))
         return '';
     return `<div class=list-selection><button type=button data-act=list-select aria-pressed=${!!selection}>${t(selection ? 'cancel' : 'selectLevels')}</button>${selection ? `<output>${t('levelSelectionCount').replace('{n}', selection.ids.size)}</output><button type=button class=dg data-act=list-delete${selection.ids.size ? '' : ' disabled'}>${t('del')}</button>` : ''}</div>`;
 }
@@ -83,32 +83,22 @@ function card(l, i, n, reorderable) {
 /** Ids of the ranked levels of a list, in order: ids of deleted levels or of the other mode have no rank. */
 const rankedIds = kind => profile.order[kind].filter(id => findLevel(id)?.kind === kind);
 
-function matchesListFilters(level, query, selectedTags) {
-    return level.name.toLowerCase().includes(query) && (!selectedTags.length || selectedTags.some(name => (level.tags || []).includes(name)));
-}
-
-/** Tags of a list for its dropdown. Selected tags stay listed after their last level loses them, so an active filter can always be unchecked. */
-function listTagOptions(levels, selectedTags) {
-    return [...new Set([...levels.flatMap(level => level.tags || []), ...selectedTags])].sort((a, b) => a.localeCompare(b));
-}
-
-const listFiltersActive = () => !!ui.q || !!ui.tagFilter.length;
-
-/** Only the full list can be reordered: a filtered one hides levels, so its order cannot be saved. */
+/** Only the full list in ranking order can be reordered: a filtered or re-sorted one does not show the saved order. */
 function canReorder() {
     return canEdit() && !currentLevelSelection() && !listFiltersActive();
 }
 
-/** List body grouped into ranked and unplaced levels. */
+/** List body grouped into ranked and unplaced levels, each in the chosen display order. Ranked levels keep their saved rank number. */
 function list() {
-    const orderedIds = rankedIds(ui.tab);
-    const isShown = level => matchesListFilters(level, ui.q, ui.tagFilter);
+    const orderedIds = rankedIds(ui.tab), filters = listFilters();
+    const isShown = level => matchesListFilters(level, filters);
     const listLevels = profile.levels.filter(level => level.kind == ui.tab);
     const rankedLevels = orderedIds.map(findLevel);
-    const unplacedLevels = listLevels.filter(level => !orderedIds.includes(level.id) && isShown(level));
+    const shownRanked = sortListLevels(rankedLevels.filter(isShown), ui.listSort);
+    const unplacedLevels = sortListLevels(listLevels.filter(level => !orderedIds.includes(level.id) && isShown(level)), ui.listSort);
     const reorderable = canReorder();
     const hasMatches = listLevels.some(isShown);
-    return `<div id=lst>${rankedLevels.map((level, index) => isShown(level) ? card(level, index, rankedLevels.length, reorderable) : '').join('')}</div>${unplacedLevels.length ? `<h2 class=grp>${t('unplaced')}</h2>` + unplacedLevels.map(level => card(level)).join('') : ''}${!listLevels.length ? canEdit() ? emptyList({ icon: ICONS.actionAdd, title: t('emptyListTitle'), text: t('emptyListText'), action: 'add' }) : `<p class=by>${t('publicNoLevels')}</p>` : !hasMatches ? `<p class=by>${t('noMatch')}</p>` : ''}`;
+    return `<div id=lst>${shownRanked.map(level => card(level, rankedLevels.indexOf(level), rankedLevels.length, reorderable)).join('')}</div>${unplacedLevels.length ? `<h2 class=grp>${t('unplaced')}</h2>` + unplacedLevels.map(level => card(level)).join('') : ''}${!listLevels.length ? canEdit() ? emptyList({ icon: ICONS.actionAdd, title: t('emptyListTitle'), text: t('emptyListText'), action: 'add' }) : `<p class=by>${t('publicNoLevels')}</p>` : !hasMatches ? `<p class=by>${t('listNoMatch')}</p>` : ''}`;
 }
 
 function youtubeId(url) {
@@ -246,29 +236,10 @@ function levelFromForm(form) {
     };
 }
 
-const listTagSummary = () => !ui.tagFilter.length ? t('listFilters') : t('listFilters') + ' · ' + (ui.tagFilter.length == 1 ? ui.tagFilter[0] : ui.tagFilter.length);
-
-/** Updates the tag dropdown and its clear button in place, so an open dropdown keeps its state and focus. */
-function renderListTagFilters() {
-    const dropdown = qs('.lh .ms');
-    if (!dropdown)
-        return;
-    dropdown.querySelectorAll('input').forEach(input => input.checked = ui.tagFilter.includes(input.value));
-    dropdown.querySelector('.filter-label').textContent = listTagSummary();
-    qs('.lh [data-act=ct]').hidden = !ui.tagFilter.length;
-}
-
-function setListTagFilter() {
-    ui.tagFilter = Array.from(document.querySelectorAll('.lh input[name=tagf]:checked'), checkbox => checkbox.value);
-    renderListTagFilters();
-    renderList();
-}
-
-/** Left column: name search, tag filters and the list. */
+/** Left column: name search, filters, display order and the list. */
 function lcol() {
-    const options = listTagOptions(profile.levels.filter(level => level.kind == ui.tab), ui.tagFilter);
     const modes = ['classic', 'platform'].map(kind => `<button type=button data-act=tab data-v=${kind} aria-pressed=${ui.tab == kind}${ui.tab == kind ? ' disabled' : ''}><img src="assets/modes/${kind}.svg" alt="" width=32 height=32> ${t(kind)}</button>`).join('');
-    return `<div class=mode-switch role=group aria-label="${t('lists')}">${modes}</div><div class=lh><label class=list-search>${ICONS.listSearch}<input id=q type=search placeholder="${t('search')}" aria-label="${t('search')}" value="${escapeHtml(ui.q)}"></label><details class=ms><summary>${ICONS.listFilter}<span class=filter-label>${escapeHtml(listTagSummary())}</span>${ICONS.chevronDown}</summary><div class=msp>${options.length ? options.map(name => `<label><input type=checkbox name=tagf value="${escapeHtml(name)}"${ui.tagFilter.includes(name) ? ' checked' : ''}><i class=tag-dot aria-hidden=true ${tagColorAttr(name)}></i><span class=filter-label>${escapeHtml(name)}</span></label>`).join('') : `<span class=by>${t('noListTags')}</span>`}</div></details><button type=button class=list-clear data-act=ct aria-label="${t('clearTags')}" title="${t('clearTags')}"${ui.tagFilter.length ? '' : ' hidden'}>${ICONS.listClear}</button>${canEdit() ? `<button type=button class=list-add data-act=add>${ICONS.actionAdd} ${t('palAdd')}</button>` : ''}</div><div><p id=list-reorder-hint class=by role=status${canEdit() && listFiltersActive() ? '' : ' hidden'}>${t('listReorderHint')}</p><div id=list-actions>${listSelectionControls()}</div></div><div id=lw>${list()}</div>`;
+    return `<div class=mode-switch role=group aria-label="${t('lists')}">${modes}</div><div class=lh><label class=list-search>${ICONS.listSearch}<input id=q type=search placeholder="${t('search')}" aria-label="${t('search')}" value="${escapeHtml(ui.q)}"></label>${canEdit() ? `<button type=button class=list-add data-act=add>${ICONS.actionAdd} ${t('palAdd')}</button>` : ''}<div class=list-view>${listViewControls()}</div></div><div><p id=list-reorder-hint class=by role=status${canEdit() && listFiltersActive() ? '' : ' hidden'}>${t('listReorderHint')}</p><div id=list-actions>${listSelectionControls()}</div></div><div id=lw>${list()}</div>`;
 }
 
 function selectedListLevel() {

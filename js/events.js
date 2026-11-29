@@ -144,8 +144,8 @@ const ACTIONS = {
     guide: () => openModal(introDialog()),
     introhide: () => hideIntro(),
     ct() {
-        ui.tagFilter = [];
-        renderListTagFilters();
+        clearListView();
+        renderListFilters();
         renderList();
         qs('.lh .ms summary')?.focus();
     },
@@ -663,8 +663,10 @@ document.body.onchange = e => {
     const input = e.target, ds = input.dataset;
     if (input.id == 'pcountry')
         return updateCountryPreview(input);
-    if (input.name == 'tagf')
-        return setListTagFilter();
+    if (['tagf', 'difff', 'ratef'].includes(input.name))
+        return setListFilters();
+    if (input.id == 'listsort')
+        return setListSort(input.value);
     if (['gdrate', 'gddiff'].includes(input.name))
         return setLevelFilter(input);
     if (ds.wp != null)

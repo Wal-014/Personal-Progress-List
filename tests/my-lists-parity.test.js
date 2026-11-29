@@ -17,7 +17,7 @@ function fixture(width = 1366) {
     const { app, context } = loadScripts([
         'js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js',
         'js/components/duration-input.js', 'js/components/deaths-input.js', 'js/components/search.js',
-        'js/components/levels.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/components/help-tip.js', 'js/events.js'
+        'js/components/list-view.js', 'js/components/levels.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/components/help-tip.js', 'js/events.js'
     ], {
         document, innerWidth: width, CSS: { escape: String }, window: { addEventListener() {} },
         localStorage: {}, FormData: class extends URLSearchParams { constructor(form) { super(form.entries); } },
@@ -115,7 +115,7 @@ test('a redraw uses refreshed data for the selected ID and clears the panel when
     assert.equal(f.app('ui.sel'), null);
 });
 
-test('filter hint responds to search and tags and stays hidden in bulk-only and public views', () => {
+test('filter hint responds to search, filters and order and stays hidden in bulk-only and public views', () => {
     const f = fixture();
     f.nodes['#lw'] = { innerHTML: '' };
     const hint = f.nodes['#list-reorder-hint'] = { hidden: true };
@@ -129,9 +129,19 @@ test('filter hint responds to search and tags and stays hidden in bulk-only and 
     assert.equal(hint.hidden, true);
 
     f.document.querySelectorAll = selector => selector.includes('name=tagf') ? [{ value: 'A' }] : [];
-    f.app('ui.levelSelection = null; setListTagFilter()');
+    f.app('ui.levelSelection = null; setListFilters()');
     assert.deepEqual([...f.app('ui.tagFilter')], ['A']);
     assert.equal(hint.hidden, false);
+    f.document.querySelectorAll = () => [];
+    f.app('setListFilters()');
+    assert.equal(hint.hidden, true);
+    f.app('setListSort("name")');
+    assert.equal(f.app('canReorder()'), false);
+    assert.equal(hint.hidden, false);
+    f.app('setListSort("rank")');
+    assert.equal(f.app('canReorder()'), true);
+    assert.equal(hint.hidden, true);
+    f.app('setListSort("diff")');
     f.app('viewing = { identity: {} }; renderList()');
     assert.equal(f.app('canReorder()'), false);
     assert.equal(hint.hidden, true);

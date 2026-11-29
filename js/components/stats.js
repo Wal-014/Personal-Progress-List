@@ -60,10 +60,6 @@ function enjoymentKpi({ enjoymentAverage, enjoymentCount, levelCount }) {
     return `<div class="kpi kpi-pair"><small>${ICONS.metricEnjoyment}${t('avgEnj')}</small><b>${average}</b><small class=kpi-sub>${t('enjScored')}</small><b class=kpi-sub-value>${coverage}</b></div>`;
 }
 
-/** Levels without a difficulty are told apart: an unrated level has none in the game, otherwise it is unknown. */
-const difficultyBucket = level => DIFFICULTIES.includes(level.diff) ? level.diff : level.rating == 'unrated' ? 'unrated' : 'unknown';
-const difficultyBucketLabel = bucket => bucket == 'unrated' ? t('diffUnrated') : bucket == 'unknown' ? t('diffUnknown') : bucket;
-
 function stats() {
     if (!profile.levels.length)
         return canEdit() ? emptyList({ icon: ICONS.metricLevels, title: t('emptyListTitle'), text: t('statsEmptyText'), action: 'add' }) : `<p class=by>${t('publicNoLevels')}</p>`;
