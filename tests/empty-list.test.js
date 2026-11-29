@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
-const { context, app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js', 'js/components/empty-list.js', 'js/components/help-tip.js', 'js/components/levels.js', 'js/components/wishlists.js'], { localStorage: {} });
+const { context, app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js', 'js/components/empty-list.js', 'js/components/help-tip.js', 'js/components/list-view.js', 'js/components/levels.js', 'js/components/wishlists.js'], { localStorage: {} });
 
 for (const [lang, addLabel, wishTitle, wishText, listTitle, listText, noMatch] of [
-    ['es', 'Añadir nivel', 'Tu wishlist está vacía', 'Añade los niveles que quieres jugar y sigue aquí tu progreso.', 'Aún no hay niveles', 'Añade el primer nivel que hayas superado para empezar tu ranking.', 'Ningún nivel coincide con la búsqueda'],
-    ['en', 'Add level', 'Your wishlist is empty', 'Add the levels you want to play and track your progress here.', 'No levels yet', 'Add the first level you have beaten to start your ranking.', 'No levels match the search']
+    ['es', 'Añadir nivel', 'Tu wishlist está vacía', 'Añade los niveles que quieres jugar y sigue aquí tu progreso.', 'Aún no hay niveles', 'Añade el primer nivel que hayas superado para empezar tu ranking.', 'Ningún nivel coincide con la búsqueda y los filtros'],
+    ['en', 'Add level', 'Your wishlist is empty', 'Add the levels you want to play and track your progress here.', 'No levels yet', 'Add the first level you have beaten to start your ranking.', 'No levels match the search and filters']
 ]) {
     test(`emptyList renders its content and translated action in ${lang}`, () => {
         context.lang = lang;

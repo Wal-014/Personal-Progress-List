@@ -47,10 +47,6 @@ function levelsKpi(levelCount) {
     return `<div class=kpi><small>${ICONS.metricLevels}${levelLabel(levelCount)}</small><b>${levelCount.toLocaleString(ui.lang)}</b><div class=kpi-modes>${share('classic')}${share('platform')}</div></div>`;
 }
 
-/** Levels without a difficulty are told apart: an unrated level has none in the game, otherwise it is unknown. */
-const difficultyBucket = level => DIFFICULTIES.includes(level.diff) ? level.diff : level.rating == 'unrated' ? 'unrated' : 'unknown';
-const difficultyBucketLabel = bucket => bucket == 'unrated' ? t('diffUnrated') : bucket == 'unknown' ? t('diffUnknown') : bucket;
-
 function stats() {
     if (!profile.levels.length)
         return canEdit() ? emptyList({ icon: ICONS.metricLevels, title: t('emptyListTitle'), text: t('statsEmptyText'), action: 'add' }) : `<p class=by>${t('publicNoLevels')}</p>`;

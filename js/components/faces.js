@@ -17,6 +17,10 @@ const faceFile = l => {
     return face ? face + (HALOS.includes(l.rating) ? '-' + l.rating : '') : 'unrated';
 };
 
+/** Levels without a difficulty are told apart: an unrated level has none in the game, otherwise it is unknown. */
+const difficultyBucket = level => DIFFICULTIES.includes(level.diff) ? level.diff : level.rating == 'unrated' ? 'unrated' : 'unknown';
+const difficultyBucketLabel = bucket => bucket == 'unrated' ? t('diffUnrated') : bucket == 'unknown' ? t('diffUnknown') : bucket;
+
 /** True when a saved level's difficulty is missing because it was never looked up, not because the level is unrated. */
 const faceUnknown = l => !!(l.name || l.levelId) && l.rating != 'unrated' && !FACES[DIFFICULTIES.indexOf(l.diff)];
 
