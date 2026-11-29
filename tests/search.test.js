@@ -115,14 +115,14 @@ test('switching language redraws both mode labels in English', () => {
 
 const searchMessages = {
     es: {
-        busy: 'Buscando…', one: '1 resultado.', many: '2 resultados, los más parecidos primero.', none: 'Ningún nivel coincide.', suggestion: '¿Quisiste decir:',
+        busy: 'Buscando…', one: '1 resultado.', many: '2 resultados, los más parecidos primero.', none: 'Nivel no encontrado: ningún nivel de GDHistory ni de la hoja de la comunidad coincide.', suggestion: '¿Quisiste decir:',
         partial: 'GDHistory no responde: solo se muestran niveles rated de la hoja de la comunidad.',
         noneRated: 'Ningún nivel rated coincide. GDHistory no responde, así que no se han podido buscar los niveles sin rate.',
         unavailable: 'Ahora no se pueden buscar niveles sin rate porque GDHistory no responde. Prueba de nuevo en unos minutos, o elige Todos o Rateados para buscar en la hoja de la comunidad.',
         error: 'La búsqueda no está disponible: no se ha podido cargar la hoja de la comunidad y GDHistory no responde. Prueba de nuevo en unos minutos.'
     },
     en: {
-        busy: 'Searching…', one: '1 result.', many: '2 results, best matches first.', none: 'No levels match.', suggestion: 'Did you mean:',
+        busy: 'Searching…', one: '1 result.', many: '2 results, best matches first.', none: 'Level not found: nothing in GDHistory or the community sheet matches.', suggestion: 'Did you mean:',
         partial: 'GDHistory is not responding: only rated levels from the community sheet are shown.',
         noneRated: 'No rated level matches. GDHistory is not responding, so unrated levels could not be searched.',
         unavailable: 'Unrated levels cannot be searched right now because GDHistory is not responding. Try again in a few minutes, or choose All or Rated to search the community sheet.',
