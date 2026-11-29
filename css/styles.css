@@ -1628,7 +1628,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 }
 
 input.ro {
-  opacity: .75;
+  color: var(--color-text-muted);
 }
 
 .box textarea {
@@ -2025,9 +2025,18 @@ legend:has(> .help-tip) {
 /* ===== Statistics ===== */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin: 10px 0 14px;
+}
+
+/* Four cards go one, two or four per row, never three over one. */
+@media (min-width: 520px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 960px) {
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .kpi {
@@ -2055,6 +2064,12 @@ legend:has(> .help-tip) {
 
 .kpi.y b {
   color: var(--ye);
+}
+
+.kpi-scale {
+  margin-left: 2px;
+  font-size: .6em;
+  color: var(--color-text-muted);
 }
 
 .kpi small.kpi-sub {
