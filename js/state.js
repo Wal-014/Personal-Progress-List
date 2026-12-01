@@ -36,20 +36,26 @@ let viewing = null;
 
 const canEdit = () => !viewing;
 
+const emptyEstimate = () => ({ id: null, level: null, attempts: '', seconds: null, page: 0, position: '' });
+
 /** Interface state: screen, selection, search, statistics views (rankings, comparison, timeline), theme and language. */
 let ui = {
-    tab: 'home', listsExpanded: false, wl: null, wishFx: null, q: '', tagFilter: [], z: 28, lang: localStorage.gl || 'es', theme: themeOf(localStorage.gt), background: backgroundOf(localStorage.gbg),
+    tab: 'home', listsExpanded: false, wl: null, wishFx: null, q: '', tagFilter: [], diffFilter: [], rateFilter: [], listSort: 'rank', z: 28, lang: localStorage.gl || 'es', theme: themeOf(localStorage.gt), background: backgroundOf(localStorage.gbg),
     rankingMode: 'classic', rankingMetric: 'att', rankingDirection: 'desc', rankingAll: false,
-    comparison: { open: false, slots: [null, null], target: null }, timelineMetric: 'att'
+    comparison: { kind: 'classic', slots: [null, null], target: null, queries: ['', ''] }, timelineMetric: 'att',
+    compareView: 'lists', estimate: emptyEstimate()
 };
 
 const isListTab = () => ['classic', 'platform'].includes(ui.tab);
 
-/** Clears the name search and the tag filter, so the next list opens unfiltered. */
+/** Clears the name search, the filters and the display order, so the next list opens unfiltered in ranking order. */
 function resetListFilters() {
     ui.levelSelection = null;
     ui.q = '';
     ui.tagFilter = [];
+    ui.diffFilter = [];
+    ui.rateFilter = [];
+    ui.listSort = 'rank';
 }
 
 const emptyProfile = () => ({ ratingScale: 10, firstStepsRetired: true, levels: [], order: { classic: [], platform: [] }, wishlists: [], tags: [] });
@@ -84,6 +90,9 @@ function nextProfileColor() {
 }
 
 const findLevel = id => profile.levels.find(l => l.id == id);
+
+/** The saved level of a mode that a search result or wishlist entry refers to: by Geometry Dash ID, or by name when either has none. */
+const findSameLevel = (item, kind) => profile.levels.find(l => l.kind == kind && (item.levelId && l.levelId ? String(l.levelId) == String(item.levelId) : l.name.toLowerCase() == item.name.toLowerCase()));
 
 function activateProfile(id) {
     ui.levelSelection = null;
@@ -159,6 +168,7 @@ function ensureProfileDefaults() {
     profile.wishlists = profile.wishlists || [];
     fixIds(profile.levels, 'n');
     profile.levels.forEach(l => l.deaths = cleanDeaths(l.deaths));
+    const scoresChanged = profile.levels.filter(cleanLevelRating).length > 0;
     fixIds(profile.wishlists, 'w');
     profile.wishlists.forEach(w => {
         fixIds(w.items, 'i');
@@ -187,7 +197,7 @@ function ensureProfileDefaults() {
             }
         }
     }
-    if (tagsChanged || ratingsChanged || firstStepsChanged)
+    if (tagsChanged || ratingsChanged || scoresChanged || firstStepsChanged)
         save();
 }
 

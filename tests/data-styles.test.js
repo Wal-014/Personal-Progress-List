@@ -31,10 +31,10 @@ function fixture(root = element()) {
 
 test('applyDataStyles styles the root and matching descendants', () => {
     const child = element({ 'data-th': thumb, 'data-th-small': `${thumb}/small`, 'data-tag-color': 'var(--fg)', 'data-pct': '100' });
-    const root = element({ 'data-th': `${thumb}/small`, 'data-pct': '73.34567', 'data-from': '0', 'data-tag-color': '#12ab9F', 'data-swatch': '#abcdef' }, [child]);
+    const root = element({ 'data-th': `${thumb}/small`, 'data-pct': '73.34567', 'data-from': '0', 'data-tag-color': '#12ab9F', 'data-swatch': '#abcdef', 'data-tier-color': '#4a86e8' }, [child]);
     fixture().apply(root);
     assert.deepEqual(root.properties, {
-        '--th': `url("${thumb}/small")`, '--pct': '73.34567', '--from': '0', '--tag-color': '#12ab9F', '--swatch': '#abcdef'
+        '--th': `url("${thumb}/small")`, '--pct': '73.34567', '--from': '0', '--tag-color': '#12ab9F', '--swatch': '#abcdef', '--tier-color': '#4a86e8'
     });
     assert.deepEqual(child.properties, { '--th': `url("${thumb}")`, '--th-small': `url("${thumb}/small")`, '--tag-color': 'var(--fg)', '--pct': '100' });
 });
@@ -49,6 +49,7 @@ test('the data style allowlist ignores invalid values and unknown attributes', (
         'data-pct': ['-1', '101', 'NaN', '1e3', '', ' ', '3%', '0x10', 'Infinity'],
         'data-tag-color': ['red', '#fff;background:url(x)', 'var(--other)', ''],
         'data-swatch': ['red', '#fff;background:url(x)', 'var(--fg)', ''],
+        'data-tier-color': ['red', '#fff;background:url(x)', 'var(--fg)', '#12345', ''],
         'data-style': ['width:100%']
     };
     invalid['data-from'] = invalid['data-pct'];

@@ -1,4 +1,4 @@
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, innerHeight */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -11,7 +11,8 @@ function demoProfile() {
 /** Run on the app; it stores the demo fixture as the local profile, since first visits start empty. */
 export default async function checkLevelActionBar(page) {
     const check = (condition, message) => { if (!condition) throw new Error(message); };
-    await page.evaluate(data => { localStorage.gdp = JSON.stringify({ cur: 'p1', profs: { p1: { name: 'Demo', data } } }); }, demoProfile());
+    // Long notes make every panel scroll.
+    await page.evaluate(data => { data.levels.forEach(level => { level.notes = 'A note. '.repeat(250); }); localStorage.gdp = JSON.stringify({ cur: 'p1', profs: { p1: { name: 'Demo', data } } }); }, demoProfile());
 
     const checkPanel = async (selector, actions, label) => {
         const pane = page.locator(selector);
@@ -23,15 +24,17 @@ export default async function checkLevelActionBar(page) {
 
         for (const fraction of [0.5, 1]) {
             const state = await pane.evaluate((node, fraction) => {
+                // On phones the page scrolls instead of the panel.
+                const scroller = getComputedStyle(node).overflowY == 'visible' ? document.scrollingElement : node;
                 const bar = node.querySelector('.level-action-bar');
-                const max = node.scrollHeight - node.clientHeight;
-                node.scrollTop = max * fraction;
+                const max = scroller.scrollHeight - scroller.clientHeight;
+                scroller.scrollTop = max * fraction;
                 const { top, bottom } = bar.getBoundingClientRect();
-                const viewport = node.getBoundingClientRect();
+                const viewport = scroller == node ? node.getBoundingClientRect() : { top: 0, bottom: Math.min(innerHeight, node.getBoundingClientRect().bottom) };
                 return {
-                    max, offset: node.scrollTop, top, bottom, viewportTop: viewport.top, viewportBottom: viewport.bottom,
+                    max, offset: scroller.scrollTop, top, bottom, viewportTop: viewport.top, viewportBottom: viewport.bottom,
                     lastContentBottom: bar.previousElementSibling.getBoundingClientRect().bottom,
-                    padding: parseFloat(getComputedStyle(node).scrollPaddingBlockEnd)
+                    padding: parseFloat(getComputedStyle(scroller).scrollPaddingBlockEnd)
                 };
             }, fraction);
             check(state.max > 0 && Math.abs(state.offset - state.max * fraction) <= 1, label + ': panel scrolling');
@@ -44,7 +47,7 @@ export default async function checkLevelActionBar(page) {
 
         if (!actions.endsWith('submit')) return;
 
-        await pane.evaluate(node => { node.scrollTop = 0; });
+        await pane.evaluate(node => { (getComputedStyle(node).overflowY == 'visible' ? document.scrollingElement : node).scrollTop = 0; });
         await pane.locator('#gdq').focus();
         const stops = await pane.locator('#fm :is(button, input, select, textarea, summary)').count();
         for (let index = 0; index < stops; index++) {
@@ -52,10 +55,11 @@ export default async function checkLevelActionBar(page) {
                 const bar = node.querySelector('.level-action-bar');
                 const field = document.activeElement;
                 const bounds = field.getBoundingClientRect();
+                const viewportTop = getComputedStyle(node).overflowY == 'visible' ? 0 : node.getBoundingClientRect().top;
                 return {
                     name: field.id || field.dataset.act || field.tagName,
                     inBar: bar.contains(field),
-                    visible: node.contains(field) && bounds.top >= node.getBoundingClientRect().top - 1 &&
+                    visible: node.contains(field) && bounds.top >= viewportTop - 1 &&
                         bounds.bottom <= bar.getBoundingClientRect().top + 1
                 };
             });
@@ -70,7 +74,7 @@ export default async function checkLevelActionBar(page) {
     };
 
     const results = [];
-    for (const [width, height] of [[1440, 900], [1100, 800], [390, 844], [1280, 600]]) {
+    for (const [width, height] of [[1440, 900], [1100, 800], [390, 844], [844, 390], [1280, 600]]) {
         await page.setViewportSize({ width, height });
         for (const kind of ['classic', 'platform']) {
             await page.reload();

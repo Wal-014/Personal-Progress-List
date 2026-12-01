@@ -27,9 +27,7 @@ function wishlistsIndex() {
 }
 
 /** IDs take precedence over names when both entries have one. */
-const findWishlistLevel = (i, k) => profile.levels.find(l => l.kind == k && (i.levelId && l.levelId ? String(l.levelId) == String(i.levelId) : l.name.toLowerCase() == i.name.toLowerCase()));
-
-const isInList = (i, k) => !!findWishlistLevel(i, k);
+const isInList = (i, k) => !!findSameLevel(i, k);
 
 /** Transfer state follows the saved lists, including levels subsequently removed from them. */
 const wishlistTransferred = i => i.kind ? isInList(i, i.kind) : isInList(i, 'classic') || isInList(i, 'platform');
@@ -189,7 +187,7 @@ function transferWishlistItem(id, kind) {
     if (!item || !['classic', 'platform'].includes(kind))
         return;
     item.kind ||= kind;
-    let level = findWishlistLevel(item, kind);
+    let level = findSameLevel(item, kind);
     const feedback = level ? 'wExists' : 'wAdded';
     if (!level) {
         level = { id: newId('n'), name: item.name, kind, levelId: item.levelId || null, creator: item.creator || null, diff: item.diff || null, rating: item.rating || null, ar: { s: 'n' }, deaths: {}, tags: [], notes: '', date: todayLocal() };

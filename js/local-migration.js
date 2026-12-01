@@ -71,10 +71,18 @@ function cleanMigrationLevel(entry, set) {
 }
 
 function cleanMigrationStats(entry, set) {
-    for (const field of ['enj', 'lik', 'attN', 'attC', 'tN', 'tP', 'tPC']) {
+    for (const field of ['attN', 'attC', 'tN', 'tP', 'tPC']) {
         if (entry[field] != null)
-            set(entry, field, ['enj', 'lik'].includes(field) ? (Number.isFinite(Number(entry[field])) ? Math.round(Math.max(0, Math.min(10, Number(entry[field]))) * 10) / 10 : null) : migrationClamp(entry[field], 0, 1000000000));
+            set(entry, field, migrationClamp(entry[field], 0, 1000000000));
     }
+    for (const field of ['enj', ...RATING_PARTS]) {
+        if (entry[field] != null)
+            set(entry, field, ratingScore(entry[field]));
+    }
+    if (ratingComplete(entry))
+        set(entry, 'lik', ratingMean(entry));
+    else if (entry.lik != null)
+        set(entry, 'lik', ratingScore(entry.lik));
     if (entry.deaths != null) {
         const deaths = cleanDeaths(entry.deaths);
         for (const percent of Object.keys(deaths))

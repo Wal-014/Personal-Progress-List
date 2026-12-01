@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { emptyDurationFields, loadScripts } from './load-scripts.js';
 
 const response = (levels = [{ id: 999, ingame_id: 42, placement: 387, name: 'Collision' }]) => ({ ok: true, json: async () => ({ message: 'success', data: { levels } }) });
-const fixture = (extra = {}) => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/demonlist.js', 'js/api.js'], { localStorage: {}, ui: { lang: 'en' }, ...extra });
+const fixture = (extra = {}) => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/demonlist.js', 'js/api.js'], { localStorage: {}, ui: { lang: 'en' }, ...extra });
 
 test('downloads compact ID pairs once, reuses cache and forces refresh', async () => {
     let calls = 0;
@@ -55,7 +55,7 @@ function formFixture() {
     const f = fixture({ localStorage: { ggdl: '[[42,387]]' }, document: { querySelector: key => nodes[key], body: {}, addEventListener() {} }, window: { addEventListener() {} }, clearTimeout,
         FormData: class extends URLSearchParams { constructor(form) { super(form.entries); } },
         render() {}, save() {}, closeModal() {}, scrollSel() {}, renderTagSuggestions() {}, fetch: async () => { throw Error('offline'); } });
-    f.load(['js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/components/levels.js', 'js/components/search.js', 'js/events.js']);
+    f.load(['js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js', 'js/events.js']);
     f.app('profile = emptyProfile(); ui.lang = "en"');
     return { ...f, nodes };
 }
@@ -79,7 +79,7 @@ test('form and detail show classic GDL values, hide platformer GDL and escape va
 });
 
 test('picked results toggle GDL visibility and update from cached IDs', async () => {
-    const f = formFixture(), form = { id: 'fm', isConnected: true, dataset: {}, elements: Object.fromEntries(['name', 'lid', 'creator', 'diff', 'rating', 'kind', 'kindT', 'ap', 'pos'].map(key => [key, { value: '' }])) };
+    const f = formFixture(), form = { id: 'fm', isConnected: true, dataset: {}, elements: Object.fromEntries(['name', 'lid', 'creator', 'diff', 'rating', 'kind', 'kindT', 'ap', 'pos', 'nlw'].map(key => [key, { value: '' }])) };
     for (const kind of ['classic', 'platform', 'classic']) {
         f.app('pickLevel')(form, { name: 'Level', levelId: '42', kind });
         await new Promise(resolve => setTimeout(resolve));

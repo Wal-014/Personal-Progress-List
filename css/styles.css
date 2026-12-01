@@ -31,6 +31,7 @@
   --dropdown-decelerate: var(--motion-easing);
   --dropdown-accelerate: var(--motion-easing);
   --dropdown-offset: translateY(-6px);
+  --level-action-height: calc(var(--size-control) + 2 * var(--space-8) + var(--size-border) + env(safe-area-inset-bottom));
   --hover-motion: var(--motion-hover) var(--motion-easing);
   --hover-surface: color-mix(in srgb, var(--color-surface-elevated) 96%, var(--color-text));
   --hover-edge: color-mix(in srgb, var(--color-accent) 42%, var(--color-border));
@@ -379,7 +380,7 @@ input:user-invalid, select:user-invalid, textarea:user-invalid {
 }
 
 @media (pointer: coarse) {
-  .deaths-input button {
+  .deaths-input button:not(.help-tip) {
     min-width: 44px;
     min-height: 44px;
   }
@@ -576,12 +577,6 @@ dialog.modal::backdrop {
   overflow: auto;
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
-}
-
-.modal .ms .msp {
-  position: relative;
-  inset: auto;
-  max-height: min(280px, 35dvh);
 }
 
 .field-error {
@@ -934,10 +929,6 @@ dialog.modal::backdrop {
   margin-bottom: var(--space-8);
 }
 
-.list-surface .dgrid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-12);
-}
 
 /* Shared list controls and the selected level's detail pane. */
 .mode-switch {
@@ -1072,10 +1063,6 @@ dialog.modal::backdrop {
   mask-image: none;
 }
 
-.list-surface .rcol .hero {
-  height: auto;
-  aspect-ratio: 16 / 9;
-}
 
 .split .lv {
   height: 104px;
@@ -1121,7 +1108,7 @@ dialog.modal::backdrop {
 
 .lh .i { width: 20px; height: 20px; flex: none; }
 
-.lh #q, .lh .ms summary, .lh .list-clear, .lh .list-add {
+.lh #q, .lh .ms summary, .lh #listsort, .lh .list-clear, .lh .list-add {
   box-sizing: border-box;
   min-height: 44px;
   margin: 0;
@@ -1144,6 +1131,26 @@ dialog.modal::backdrop {
 .lh .filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lh .ms[open] summary, .lh .ms:has(input:checked) summary { border-color: var(--color-accent); }
 .lh .list-clear { width: 44px; padding: 0; }
+/* Filters, order and their clear button share their own row under the search. */
+.lh .list-view { display: flex; flex: 1 1 100%; gap: 8px; align-items: center; min-width: 0; }
+/* Only the filter summary shrinks: it ends in an ellipsis, while a select would clip its text. */
+.lh .list-view > .list-sort, .lh .list-view > .list-clear { flex: none; }
+@media (width < 400px) {
+  .lh .list-view { flex-wrap: wrap; }
+  .lh .list-view > .ms { flex: 1 1 100%; max-width: none; }
+}
+.lh .list-sort { position: relative; min-width: 0; max-width: min(100%, 14rem); margin: 0; }
+.lh .list-sort > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.lh #listsort { width: 100%; padding: 8px 10px 8px 36px; cursor: pointer; }
+.lh .list-sort:has(option[value=rank]:not(:checked)) #listsort { border-color: var(--color-accent); }
+.lh .ms .msp { max-height: min(420px, var(--ms-height, 60dvh)); }
+.lh .list-filter-group { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.lh .list-filter-group + .list-filter-group { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+.lh .list-filter-group legend { padding: var(--space-4) 6px; color: var(--color-text-muted); font: 700 .75rem/1.3 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; }
+.lh .list-filter-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 4px; }
+.lh .list-filter-options .filter-label { white-space: normal; }
+.lh .msp img { width: 24px; height: 24px; }
+.lh .msp img.unk { opacity: .45; }
 .lh .list-add {
   padding: 8px 14px;
   background: var(--color-accent);
@@ -1188,13 +1195,13 @@ dialog.modal::backdrop {
   color: var(--color-text-muted);
 }
 
-/* The extra padding lets the top-rank glows fade out inside the scroller; the negative inline margin keeps the cards where they were. */
-#lw {
-  max-height: max(calc(var(--space-48) * 3), calc(100dvh - var(--space-48) * 6));
-  overflow: auto;
-  margin-inline: -12px;
-  padding: 16px;
+/* The extra padding lets the top-rank glows and the focus rings fade out inside the scroller; the negative margin keeps the content in place. */
+.lcol {
+  margin: -4px -12px 0;
+  padding: 4px 12px 0;
 }
+
+#lw { padding: 16px 4px; }
 
 .rcol {
   position: sticky;
@@ -1409,7 +1416,7 @@ dialog.modal::backdrop {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  #lw, .rcol {
+  .rcol {
     position: static;
     max-height: none;
     overflow: visible;
@@ -1424,18 +1431,16 @@ dialog.modal::backdrop {
     --rank-height: 72px;
   }
 
-  .lh .list-search {
-    flex-basis: 100%;
-  }
-
   .split:has(.rcol.has) .lcol, .rcol:not(.has) {
     display: none;
   }
 }
 
 /* ===== Level detail ===== */
+.rcol { container: level-panel / inline-size; }
+
 .box .hero {
-  height: 150px;
+  height: clamp(100px, 30cqi, 120px);
   margin: 0 0 12px;
   border: 3px solid #000;
   border-radius: 10px;
@@ -1443,6 +1448,35 @@ dialog.modal::backdrop {
   /* The small copy is usually cached from the list cards, so it shows while the full image loads and stays if the full image fails. */
   background-image: var(--th), var(--th-small, none);
 }
+
+/* With room for it, the thumbnail moves beside the name and the identity instead of pushing them down. */
+@container level-panel (width >= 28rem) {
+  .level-detail:has(> .hero) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-16);
+  }
+  .level-detail > * { grid-column: 1 / -1; }
+  .level-detail > .hero {
+    grid-area: 1 / 1 / span 2;
+    width: clamp(160px, 34cqi, 208px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    align-self: start;
+    margin: 0;
+  }
+  .level-detail > .hero ~ :is(h2, .level-identity) { grid-column: 2; }
+  .level-detail > .hero ~ .level-identity { align-items: start; }
+}
+
+/* Two columns depend on the panel, not on the window: each needs about 250px to stay readable. */
+@container level-panel (width >= 34rem) {
+  .level-detail > .dgrid:has(> .level-section ~ .level-section) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .level-detail .level-section.wide, .level-detail .level-section:nth-child(odd of :not(.wide)):nth-last-child(1 of :not(.wide)) { grid-column: 1 / -1; }
+}
+.level-section:not([open]) { align-self: start; }
+.level-detail .level-section .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(6.5rem, 30%)), 1fr)); }
 
 .level-section .level-link { color: var(--a); }
 .level-section > .level-notes { white-space: pre-wrap; }
@@ -1455,12 +1489,12 @@ dialog.modal::backdrop {
 
 .dgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 0 12px;
-  margin-top: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  margin-top: var(--space-12);
 }
 
-.level-identity, .level-identity dl, .detail-ranks {
+.level-identity, .level-identity dl {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-12) var(--space-16);
@@ -1470,8 +1504,14 @@ dialog.modal::backdrop {
 .level-identity dl { flex: 1; margin: 0; }
 .level-identity dt, .detail-ranks dt { color: var(--color-text-muted); font: 600 .8125rem/1.4 var(--font-ui); }
 .level-identity dd, .detail-ranks dd { margin: 0; color: var(--color-text); font: 600 1rem/1.4 var(--font-ui); }
-.detail-ranks { margin: var(--space-12) 0; gap: var(--space-8); }
+.detail-ranks {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--space-12) 0;
+  gap: var(--space-8);
+}
 .detail-ranks > div {
+  flex: 1 1 auto;
   min-width: 6rem;
   padding: var(--space-8) var(--space-12);
   border-inline-start: 3px solid var(--color-accent);
@@ -1479,6 +1519,31 @@ dialog.modal::backdrop {
   background: var(--color-surface-elevated);
 }
 .detail-ranks dd { font: 700 1.25rem/1.3 var(--font-display); }
+
+/* The tier keeps the theme's text color and shows its sheet color as a dot and an outline, readable on every theme. */
+.nlw-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: 100%;
+  padding: 0 var(--space-8);
+  border: 1px solid color-mix(in srgb, var(--tier-color) 70%, var(--color-border));
+  border-radius: var(--radius-pill);
+  overflow-wrap: anywhere;
+}
+.nlw-tier::before {
+  content: "";
+  flex: none;
+  width: .7em;
+  height: .7em;
+  border-radius: 50%;
+  background: var(--tier-color);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+.nlw-state { color: var(--color-text-muted); font: 500 .875rem/1.4 var(--font-ui); }
+@media (forced-colors: active) {
+  .nlw-tier::before { forced-color-adjust: none; }
+}
 
 .mh {
   display: flex;
@@ -1556,15 +1621,19 @@ dialog.modal::backdrop {
 .yt {
   position: relative;
   display: block;
+  max-width: 18rem;
   margin-top: 10px;
   overflow: hidden;
   border: 3px solid #000;
   border-radius: 10px;
 }
 
+/* YouTube's preview is 4:3 with black bars; cropping it to the video's own 16:9 leaves them out. */
 .yt img {
   display: block;
   width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
 }
 
 .yt span {
@@ -1575,8 +1644,8 @@ dialog.modal::backdrop {
 }
 
 .yt .i {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
 }
 
 @media (max-width: 560px) {
@@ -1618,7 +1687,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 }
 
 input.ro {
-  opacity: .75;
+  color: var(--color-text-muted);
 }
 
 .box textarea {
@@ -1642,10 +1711,12 @@ input.ro {
   justify-content: start;
 }
 
+/* Carries the 4px its label gives up, so the help button never touches the field below. */
 .field-head {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .field-head > :is(label, .lab) {
@@ -1658,7 +1729,7 @@ legend:has(> .help-tip) {
   gap: var(--space-8);
 }
 
-/* A small circled ? beside a heading or label; the 44px touch area comes from an invisible ring around it. */
+/* A small circled ? beside a heading or label. An invisible ring widens the target to 44x24px; a taller one would reach the field below. */
 .help-tip {
   position: relative;
   display: inline-grid;
@@ -1681,7 +1752,7 @@ legend:has(> .help-tip) {
 .help-tip::after {
   content: "";
   position: absolute;
-  inset: -12px;
+  inset: -2px -12px;
 }
 
 .help-tip:focus-visible {
@@ -2013,9 +2084,18 @@ legend:has(> .help-tip) {
 /* ===== Statistics ===== */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin: 10px 0 14px;
+}
+
+/* Four cards go one, two or four per row, never three over one. */
+@media (min-width: 520px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 960px) {
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .kpi {
@@ -2045,6 +2125,12 @@ legend:has(> .help-tip) {
   color: var(--ye);
 }
 
+.kpi-scale {
+  margin-left: 2px;
+  font-size: .6em;
+  color: var(--color-text-muted);
+}
+
 .kpi small.kpi-sub {
   margin-top: var(--space-8);
   padding-top: var(--space-8);
@@ -2054,6 +2140,26 @@ legend:has(> .help-tip) {
 }
 
 .kpi b.kpi-sub-value {
+  display: block;
+  font-size: 18px;
+}
+
+/* Classic and Platformer counts share the second row the paired cards use for their average. */
+.kpi-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.kpi-modes small {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.kpi-modes b {
   display: block;
   font-size: 18px;
 }
@@ -2203,7 +2309,7 @@ legend:has(> .help-tip) {
   margin-bottom: 14px;
 }
 
-.ranking-layout, .ranking-list {
+.ranking-list {
   min-width: 0;
 }
 
@@ -2338,25 +2444,83 @@ legend:has(> .help-tip) {
 }
 
 .compare-panel {
+  container: compare-panel / inline-size;
+  position: relative;
+  z-index: 5;
   min-width: 0;
-  padding: 12px;
-  margin-bottom: 14px;
+  padding: var(--space-12);
   background: rgba(0, 0, 0, .3);
   border: 2px solid #000;
   border-radius: 8px;
 }
 
-.compare-heading {
+.compare-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--space-12);
 }
 
-.compare-heading h3 {
-  margin: 0;
-  font-size: 19px;
+/* The bar and the comparison stay while the levels scroll under them. */
+.legacy-surface > .compare-screen:has(> .compare-lists) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+.compare-screen > .gdseg { margin-block-end: var(--space-12); }
+.compare-lists {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  height: 100%;
+}
+.compare-list {
+  min-height: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.compare-list:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+
+.compare-body {
+  display: grid;
+  gap: var(--space-12);
+}
+.compare-body > p { margin: 0; }
+@container compare-panel (width >= 44rem) {
+  .compare-body:has(.compare-results) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+/* The difficulty is also written out; on the narrowest panels its face would only push the text into more lines. */
+@container compare-panel (width < 22rem) {
+  .compare-difficulty .face { display: none; }
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .legacy-surface > .compare-screen:has(> .compare-lists), .compare-lists { display: block; height: auto; }
+  .compare-bar { margin-block-end: var(--space-12); }
+  .compare-list { overflow: visible; }
+  .compare-panel {
+    position: sticky;
+    top: 0;
+    margin-block-end: var(--space-12);
+    padding: var(--space-8);
+  }
+  /* The comparison pinned over the page gives the levels at least half of the screen. */
+  .compare-body { gap: var(--space-4); }
+  .compare-panel .compare-slot { padding: 2px 6px; }
+  .compare-panel .compare-slot label { margin-bottom: 2px; font-size: .8125rem; }
+  .compare-panel .compare-selection { margin-top: 2px; }
+  .compare-panel .compare-selection .nm { font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .compare-panel .compare-selection .by { font-size: .6875rem; }
+  .compare-panel .compare-numbers, .compare-panel .compare-difficulty { font-size: .75rem; line-height: 1.25; }
+  .compare-panel .compare-row + .compare-row { margin-top: var(--space-4); }
+  .compare-panel .compare-difficulty { margin-top: var(--space-4); }
+  .compare-panel .compare-difficulty .face { width: 24px; height: 24px; }
+  .compare-panel .compare-track { height: 6px; }
+  .compare-panel .compare-results { padding: var(--space-4) var(--space-8); }
 }
 
 .compare-slots {
@@ -2378,7 +2542,86 @@ legend:has(> .help-tip) {
   border-color: var(--slot-color);
 }
 
-/* The slot whose search was focused last receives the next ranking-card click. */
+/* Difficulty estimator: search, target and references, beside each other when the screen has room. */
+.estimate {
+  container: estimate / inline-size;
+  max-width: 72rem;
+}
+/* The end padding keeps the help button's wider hit ring inside the screen. */
+.estimate-note { display: flex; align-items: center; gap: var(--space-8); margin: 0 0 var(--space-12); padding-inline-end: var(--space-12); }
+.estimate-own { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-8); }
+.estimate-own:empty { display: none; }
+.estimate-own > p { flex: 1 0 100%; margin: 0; }
+.estimate-own button { max-width: 100%; min-height: var(--size-control); overflow-wrap: anywhere; text-align: start; }
+.estimate-body { display: grid; gap: var(--space-12); margin-top: var(--space-16); }
+.estimate-body > p, .estimate-body h3 { margin: 0; }
+.estimate .obj { background: var(--color-surface); border: var(--size-border) solid var(--color-border); border-radius: var(--radius-card); }
+.estimate-target {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-12);
+  overflow: hidden;
+}
+.estimate-target::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--th, none) right center / 55% auto no-repeat;
+  opacity: .22;
+  mask-image: linear-gradient(90deg, transparent 40%, #000);
+}
+.estimate-target > .face { width: 46px; height: 46px; }
+.estimate-target .nm { display: block; font: 700 1.25rem/1.3 var(--font-display); overflow-wrap: anywhere; }
+.estimate-target > button { grid-area: 1 / 3; width: 44px; min-height: 44px; }
+.estimate-target > dl { grid-column: 1 / -1; }
+.estimate dl { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); margin: 0; }
+.estimate dt { color: var(--color-text-muted); font: 600 .8125rem/1.4 var(--font-ui); }
+.estimate dd { margin: 0; color: var(--color-text); font: 700 1rem/1.4 var(--font-ui); font-variant-numeric: tabular-nums; }
+.estimate-metrics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-12) var(--space-24); }
+.estimate-metrics > p { flex: 1 0 100%; margin: 0; }
+.estimate-metrics label[for=est-attempts] { display: block; margin-bottom: var(--space-4); line-height: 20px; }
+.estimate-metrics #est-attempts { width: 14ch; min-height: 44px; }
+#estimate-results { display: grid; gap: var(--space-12); }
+#estimate-results:empty { display: none; }
+.estimate-references { display: grid; gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
+.estimate-reference {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  background: var(--color-surface);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.estimate-rank { color: var(--color-accent); font: 700 1.125rem/1.3 var(--font-display); }
+.estimate-reference .nm { font: 600 1rem/1.35 var(--font-ui); overflow-wrap: anywhere; }
+.estimate-reference > dl { grid-column: 2; }
+.estimate-explorer { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.estimate-explorer button { min-height: 44px; }
+.estimate-reference > button { grid-column: 2; justify-self: start; min-height: 44px; }
+.estimate-place { display: grid; gap: var(--space-8); justify-items: start; padding: var(--space-12); background: var(--color-surface-elevated); border: var(--size-border) solid var(--color-border); border-radius: var(--radius-card); }
+.estimate-place > p { margin: 0; }
+.estimate-place > div { display: grid; gap: var(--space-4); }
+.estimate-place input { width: 14ch; min-height: 44px; }
+.estimate-place > button { min-height: 44px; padding-inline: var(--space-16); }
+#estimate-placing:empty { display: none; }
+@container estimate (width >= 44rem) {
+  .estimate-reference > button { grid-column: auto; justify-self: end; min-width: 7rem; }
+  .estimate-target { grid-template-columns: 46px minmax(0, 1fr) auto auto; }
+  .estimate-target > dl { grid-column: auto; }
+  .estimate-target > button { grid-area: 1 / 4; }
+  .estimate-reference { grid-template-columns: 6rem minmax(0, 1fr) auto 7rem; }
+  .estimate-reference > dl { grid-column: auto; }
+  .estimate-reference dl > div { min-width: 9rem; }
+}
+
+/* The slot whose search was focused last receives the next level-card click. */
 .compare-slot {
   padding: 6px;
   border: 1px solid transparent;
@@ -2404,9 +2647,6 @@ legend:has(> .help-tip) {
   display: inline-block;
 }
 
-.compare-help {
-  margin: 0 0 10px;
-}
 
 .compare-empty {
   margin: 0;
@@ -2427,8 +2667,8 @@ legend:has(> .help-tip) {
   height: 38px;
 }
 
-.compare-row {
-  padding-top: 14px;
+.compare-row + .compare-row {
+  margin-top: var(--space-8);
 }
 
 .compare-numbers, .compare-difficulty {
@@ -2446,8 +2686,8 @@ legend:has(> .help-tip) {
 }
 
 .compare-gap {
-  display: block;
-  margin-top: 3px;
+  display: inline-block;
+  margin-inline-start: var(--space-4);
   color: var(--meta);
 }
 
@@ -2455,7 +2695,7 @@ legend:has(> .help-tip) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .compare-track {
@@ -2475,14 +2715,20 @@ legend:has(> .help-tip) {
 }
 
 .compare-difficulty {
-  margin-top: 14px;
+  margin-top: var(--space-8);
+}
+
+.compare-difficulty > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
 }
 
 .compare-difficulty .face {
-  display: block;
-  width: 44px;
-  height: 44px;
-  margin: auto;
+  flex: none;
+  width: 32px;
+  height: 32px;
 }
 
 @media (max-width: 599px) {
@@ -2596,6 +2842,11 @@ legend:has(> .help-tip) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* Cards keep their content height; the list scrolls instead of squeezing them. */
+.wl > .wi {
+  flex: none;
 }
 
 .wi {
@@ -2871,7 +3122,6 @@ legend:has(> .help-tip) {
 
 @media (max-width: 900px) {
   .wi {
-    flex-shrink: 0;
     grid-template-columns: 24px 42px minmax(0, 1fr) auto;
     grid-template-areas:
       "grip tile info face"
@@ -3760,7 +4010,7 @@ legend:has(> .help-tip) {
   flex: none;
 }
 
-.htext > span {
+.htext > [aria-hidden] {
   font-size: 24px;
 }
 
@@ -3790,8 +4040,9 @@ legend:has(> .help-tip) {
   flex: none;
 }
 
-/* First-visit guide: one card above the lists, never a blocking dialog. */
+/* First-visit guide: one card above the lists, never a blocking dialog. Its own row keeps it as tall as its content. */
 .hintro {
+  grid-column: 1 / -1;
   padding: var(--space-16) 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -4601,6 +4852,11 @@ main.home {
   background: var(--color-surface);
 }
 
+/* A trailing action wraps to its own row before it squeezes the heading. */
+.page-title > h2:has(+ button) {
+  flex-basis: auto;
+}
+
 .shell-main > *, .shell-main .split > *, .shell-main .wh .info {
   min-width: 0;
 }
@@ -4722,7 +4978,7 @@ main.home {
   -webkit-text-stroke: 0;
 }
 
-.list-surface .level-section .st, :is(.modal, .list-surface) fieldset, .legacy-surface .compare-panel {
+.list-surface .level-section .st, :is(.modal, .list-surface, .estimate) fieldset, .legacy-surface .compare-panel {
   background: var(--color-surface-elevated);
   border-radius: var(--radius-card);
 }
@@ -4758,8 +5014,8 @@ main.home {
   outline: 2px solid var(--color-error);
 }
 
-:is(.modal, .legacy-surface, .rcol) button:where(:not(.gdc, .profile-swatch, .gbtn, .stat-card, .chip)),
-:is(.modal, .list-surface .rcol) .ms summary {
+:is(.modal, .legacy-surface, .rcol) button:where(:not(.gdc, .profile-swatch, .gbtn, .stat-card, .chip, .help-tip)),
+:is(.modal, .list-surface .rcol, .estimate) .ms summary {
   font: 600 .875rem/1.35 var(--font-ui);
   letter-spacing: normal;
   color: var(--color-text);
@@ -4770,7 +5026,7 @@ main.home {
   text-shadow: none;
   -webkit-text-stroke: 0;
 }
-:is(.modal, .list-surface .rcol) .ms summary, .modal button:where(:not(.profile-swatch, .chip)) { min-height: var(--size-control); }
+:is(.modal, .list-surface .rcol, .estimate) .ms summary, .modal button:where(:not(.profile-swatch, .chip, .help-tip)) { min-height: var(--size-control); }
 :is(.modal, .legacy-surface, .rcol) :where(button).pri,
 :is(.modal, .legacy-surface, .rcol) :where(button).go,
 :is(.modal, .legacy-surface, .rcol) :where(button).blue {
@@ -4782,24 +5038,24 @@ main.home {
   color: var(--color-error);
   border-color: var(--color-error);
 }
-:is(.modal, .legacy-surface, .list-surface .rcol) button[aria-pressed=true], :is(.modal, .list-surface .rcol) .ms[open] > summary {
+:is(.modal, .legacy-surface, .list-surface .rcol) button[aria-pressed=true], :is(.modal, .list-surface .rcol, .estimate) .ms[open] > summary {
   color: var(--color-text);
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
 }
 
-:is(.modal, .list-surface) .gdr, :is(.modal, .list-surface .rcol) .ms .msp {
+:is(.modal, .list-surface, .estimate) .gdr, :is(.modal, .list-surface .rcol, .estimate) .ms .msp {
   color: var(--color-text);
   background: var(--color-surface);
   border: var(--size-border) solid var(--color-border);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-panel);
 }
-:is(.modal, .list-surface) .ms .msp label {
+:is(.modal, .list-surface, .estimate) .ms .msp label {
   color: var(--color-text);
   font: 500 .875rem/1.4 var(--font-ui);
 }
-:is(.modal, .list-surface) .ms .msp label:is(:focus-within, :has(:checked)) {
+:is(.modal, .list-surface, .estimate) .ms .msp label:is(:focus-within, :has(:checked)) {
   color: var(--color-text);
   background: color-mix(in srgb, var(--color-accent) 13%, var(--color-surface));
 }
@@ -4838,7 +5094,7 @@ input[type=checkbox]:checked::after {
   input[type=checkbox]:checked::after { content: none; }
 }
 
-:is(.modal, .list-surface) .gdc .nm, :is(.modal, .list-surface) .gdc .by { color: var(--color-card-text); }
+:is(.modal, .list-surface, .estimate) .gdc .nm, :is(.modal, .list-surface, .estimate) .gdc .by { color: var(--color-card-text); }
 .modal .box input:focus-visible, .modal .box select:focus-visible, .modal .box textarea:focus-visible,
 .modal .box button:focus-visible, .modal .box summary:focus-visible {
   outline: var(--size-focus) solid var(--color-focus);
@@ -4862,7 +5118,7 @@ input[type=checkbox]:checked::after {
   /* Scope the rim to the app and dialogs so it wins over component and interaction backgrounds. */
   #app .shell-brand-frame, #app .hl .hcard, #app .hl .hstats-surface, #app .hl .hwish-rows, #app .hl .hintro,
   #app .shell-sidebar .profile-pill, #app .shell-nav > button[aria-current=page],
-  #app .hl .hadd, .lh #q, #app .lh .ms summary, #app .lh .list-clear, #app .lh .list-add,
+  #app .hl .hadd, .lh #q, #app .lh .ms summary, #app .lh #listsort, #app .lh .list-clear, #app .lh .list-add,
   #app .list-surface .rcol .box, #app .legacy-surface .well, #app .legacy-surface .wh, #app .legacy-surface .kpi,
   #app .trigs .trig, #app .empty .pri, #md .pause .appearance-option,
   :is(#md > dialog.modal, body > dialog.modal) .box,
@@ -4870,8 +5126,7 @@ input[type=checkbox]:checked::after {
   :is(#app, dialog.modal) textarea, #app :is(.page-title, .list-selection, .wa) button,
   :is(#app, dialog.modal) :is(.dgb, .num) button,
   :is(#app, dialog.modal) [data-act=gdgo], :is(#app, dialog.modal) button.dg,
-  :is(#app, dialog.modal) :is([data-act=dthremove], [data-act=dthadd]), :is(#app, dialog.modal) [data-act=localdelete],
-  #app [data-act=compare-toggle] {
+  :is(#app, dialog.modal) :is([data-act=dthremove], [data-act=dthadd]), :is(#app, dialog.modal) [data-act=localdelete] {
     --rim-paint: linear-gradient(var(--rim-angle, 125deg), var(--metal-edge) 3%, var(--metal-glint) 13%,
       var(--metal-edge) 27%, var(--metal-shade) 46%, var(--metal-glint) 55%,
       var(--metal-edge) 74%, var(--metal-glint) 93%);
@@ -4891,7 +5146,7 @@ input[type=checkbox]:checked::after {
   :where([data-theme=porcelain]) #app .hl .hintro,
   :where([data-theme=porcelain]) #app .shell-sidebar .profile-pill,
   :where([data-theme=porcelain]) #app .shell-nav > button[aria-current=page], :where([data-theme=porcelain]) #app .hl .hadd,
-  :where([data-theme=porcelain]) .lh #q, :where([data-theme=porcelain]) #app .lh .ms summary,
+  :where([data-theme=porcelain]) .lh #q, :where([data-theme=porcelain]) #app .lh .ms summary, :where([data-theme=porcelain]) #app .lh #listsort,
   :where([data-theme=porcelain]) #app .lh .list-clear, :where([data-theme=porcelain]) #app .lh .list-add,
   :where([data-theme=porcelain]) #app .list-surface .rcol .box, :where([data-theme=porcelain]) #app .legacy-surface .well,
   :where([data-theme=porcelain]) #app .legacy-surface .wh, :where([data-theme=porcelain]) #app .legacy-surface .kpi,
@@ -4904,7 +5159,7 @@ input[type=checkbox]:checked::after {
   :where([data-theme=porcelain]) :is(#app, dialog.modal) :is(.dgb, .num) button,
   :where([data-theme=porcelain]) :is(#app, dialog.modal) [data-act=gdgo], :where([data-theme=porcelain]) :is(#app, dialog.modal) button.dg,
   :where([data-theme=porcelain]) :is(#app, dialog.modal) :is([data-act=dthremove], [data-act=dthadd]),
-  :where([data-theme=porcelain]) :is(#app, dialog.modal) [data-act=localdelete], :where([data-theme=porcelain]) #app [data-act=compare-toggle] {
+  :where([data-theme=porcelain]) :is(#app, dialog.modal) [data-act=localdelete] {
     --rim-paint: linear-gradient(calc(var(--rim-angle, 125deg) + 20deg), var(--metal-glint), var(--metal-edge) 42%, var(--metal-shade) 92%);
     --rim-top: color-mix(in srgb, var(--rim-lift-ink, var(--color-text)) var(--rim-lift, 0%), var(--rim-fill, var(--satin-light)));
     --rim-bottom: color-mix(in srgb, var(--rim-lift-ink, var(--color-text)) var(--rim-lift, 0%), var(--rim-fill, var(--satin-base)));
@@ -4963,13 +5218,13 @@ input[type=checkbox]:checked::after {
   }
   .modal .box { --rim-fill: var(--panel); }
   .modal .dgb button:not(.pri):not(.dg) { --rim-fill: var(--color-surface); }
-  .shell-nav > [aria-current=page], .lh .ms[open] summary,
-  .lh .ms:has(input:checked) summary, .pause .appearance-option[aria-pressed=true] {
+  .shell-nav > [aria-current=page], .lh .ms[open] summary, .lh .ms:has(input:checked) summary,
+  .lh .list-sort:has(option[value=rank]:not(:checked)) #listsort, .pause .appearance-option[aria-pressed=true] {
     --rim-fill: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
     --metal-edge: var(--color-accent);
   }
   [data-theme=porcelain] .hl .hadd, [data-theme=porcelain] .lh summary, [data-theme=porcelain] .lh .list-clear,
-  [data-theme=porcelain] .lh .list-add, [data-theme=porcelain] .pause .appearance-option,
+  [data-theme=porcelain] .lh .list-add, [data-theme=porcelain] .lh #listsort, [data-theme=porcelain] .pause .appearance-option,
   [data-theme=porcelain] input:where(:not([type]), [type=text], [type=number], [type=search], [type=email], [type=password], [type=url], [type=date], [type=checkbox]),
   [data-theme=porcelain] textarea {
     --metal-edge: var(--color-control-edge);
@@ -5251,27 +5506,39 @@ input[type=checkbox]:checked::after {
 
 /* Compact fields and a separate row for the optional search filters. */
 .gdf > .gdseg { flex-basis: 100%; }
-:is(.modal, .list-surface .rcol) .gdf .gdseg button, :is(.modal, .list-surface .rcol) .gdf .ms summary {
+/* Clears the help button's 12px side ring from the filter beside it. */
+.gdf > .help-tip { margin-inline-start: var(--space-8); }
+:is(.modal, .list-surface .rcol, .estimate) .gdf .gdseg button, :is(.modal, .list-surface .rcol, .estimate) .gdf .ms summary {
   min-height: 34px;
   padding: 6px 10px;
   line-height: 20px;
   border-width: 1px;
 }
 @media (pointer: coarse) {
-  :is(.modal, .list-surface .rcol) .gdf .gdseg button,
-  :is(.modal, .list-surface .rcol) .gdf .ms summary { min-height: 44px; }
+  :is(.modal, .list-surface .rcol, .estimate) .gdf .gdseg button,
+  :is(.modal, .list-surface .rcol, .estimate) .gdf .ms summary { min-height: 44px; }
 }
 #fm .duration { grid-column: auto; }
 .duration-parts { grid-template-columns: minmax(0, 6.5ch) auto minmax(0, 4ch) auto minmax(0, 4ch); justify-content: start; }
 #fm .duration-parts input { padding-inline: 2px; }
-#fm .level-attempts, #fm .level-times, #fm .level-ranks {
+#fm .level-attempts, #fm .level-times {
   display: grid;
   grid-column: 1 / -1;
   gap: var(--space-12);
 }
 .level-attempts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .level-times { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
-.level-ranks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Each field is as wide as its label and ? need, so a long label does not wrap and leave its ? apart from the text. */
+#fm .level-ranks {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-12) var(--space-8);
+}
+.level-ranks > div {
+  flex: 1 1 auto;
+  min-width: min(100%, 6.5rem);
+}
 .level-ranks > div:not([hidden]), .level-times > .duration {
   display: flex;
   flex-direction: column;
@@ -5287,6 +5554,43 @@ input[type=checkbox]:checked::after {
   color: var(--color-text);
   font: 700 1.25rem/1.3 var(--font-display);
 }
+/* The four rating criteria read as one group under the overall rating they produce. */
+.rating-input {
+  grid-column: 1 / -1;
+  padding-block-start: var(--space-12);
+  border-block-start: 1px solid var(--color-border);
+}
+.rating-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  margin-bottom: var(--space-8);
+}
+.rating-head .field-head { margin-bottom: 0; }
+#fm .rating-head output {
+  font: 700 1.35rem/1.3 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+/* Never three in a row, which would leave the fourth alone. */
+.rating-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 34%)), 1fr));
+  gap: var(--space-12);
+}
+.grid:has(> .rating-detail dl) > .st { grid-column: 1 / -1; }
+.rating-detail > .rating-state { margin-top: var(--space-4); text-transform: none; }
+.rating-detail dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+  gap: var(--space-4) var(--space-12);
+  margin: var(--space-8) 0 0;
+}
+.rating-detail dt { color: var(--color-text-muted); font: 600 .8125rem/1.4 var(--font-ui); }
+.rating-detail dd { margin: 0; color: var(--color-text); font: 700 1rem/1.4 var(--font-ui); font-variant-numeric: tabular-nums; }
+
+/* Only the NLW chip, which cannot wrap, takes part in the field widths. */
+#fm .level-ranks output:not(#fm-nlw) { contain: inline-size; }
 #fm .level-totals output {
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
@@ -5300,7 +5604,7 @@ input[type=checkbox]:checked::after {
 }
 
 @media (forced-colors: none) {
-  :root .num button, :root [data-act=dthadd], :root [data-act=gdgo], :root .dgb [data-act=edit], :root [data-act=compare-toggle] {
+  :root .num button, :root [data-act=dthadd], :root [data-act=gdgo], :root .dgb [data-act=edit] {
     --rim-fill: var(--color-accent);
     color: var(--color-bg);
   }
@@ -5346,7 +5650,7 @@ input[type=checkbox]:checked::after {
 .legacy-surface .hb i { border-radius: inherit; background: linear-gradient(90deg, var(--color-accent), var(--color-secondary-light)); }
 .legacy-surface .well.d .hb i { background: linear-gradient(90deg, var(--color-secondary-light), var(--color-accent)); }
 
-.ranking-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
+.ranking-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 16px; }
 .ranking-controls .gdseg, .ranking-controls .ranking-order {
   grid-column: 1;
   display: flex;
@@ -5363,9 +5667,8 @@ input[type=checkbox]:checked::after {
   font: 600 .875rem/1.35 var(--font-ui);
   color: var(--color-text-muted);
 }
-.legacy-surface .ranking-controls button[data-act=compare-toggle] { color: var(--color-bg); }
 .compare-selection .stat-identity .nm { white-space: normal; overflow-wrap: anywhere; }
-.ranking-controls [data-act=compare-toggle] { grid-column: 2; grid-row: 1 / 4; align-self: start; min-height: 42px; padding-inline: 16px; }
+
 .compare-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .compare-slot, .compare-picker { min-width: 0; }
 .compare-picker { position: relative; }
@@ -5385,13 +5688,12 @@ input[type=checkbox]:checked::after {
 }
 .compare-panel .compare-options button { text-align: start; justify-content: flex-start; overflow-wrap: anywhere; background: transparent; border: 0; }
 .compare-panel .compare-options button:focus-visible { background: var(--color-surface-elevated); }
-.compare-results { margin-top: 12px; padding: 12px; background: var(--color-surface); border-radius: var(--radius-card); }
+.compare-results { padding: var(--space-8) var(--space-12); background: var(--color-surface); border-radius: var(--radius-card); }
 .compare-numbers { font: 500 .875rem/1.4 var(--font-ui); }
 .compare-value { font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .ranking-controls { grid-template-columns: 1fr; }
   .ranking-controls .gdseg, .ranking-controls .ranking-order { padding-inline-start: 5rem; }
-  .ranking-controls [data-act=compare-toggle] { grid-column: 1; grid-row: auto; justify-self: start; }
   .compare-selection { grid-template-columns: minmax(0, 1fr) auto; }
   .compare-selection .face { display: none; }
 }
@@ -5541,12 +5843,11 @@ input[type=checkbox]:checked::after {
   grid-template-rows: auto minmax(0, 1fr);
 }
 .shell-main > .list-surface, .shell-main > .legacy-surface, .list-surface .split > * { min-height: 0; }
-.shell-main > .legacy-surface, .list-surface #lw, .list-surface .rcol, .legacy-surface > .wl {
+.shell-main > .legacy-surface, .list-surface .lcol, .list-surface .rcol, .legacy-surface > .wl {
   overflow: auto;
   overscroll-behavior: contain;
 }
 :is(.list-surface .rcol, .modal .box):has(.level-action-bar) {
-  --level-action-height: calc(var(--size-control) + 2 * var(--space-8) + var(--size-border) + env(safe-area-inset-bottom));
   /* Include the modal box's bottom gutter and clearance for focused controls. */
   scroll-padding-block-end: calc(var(--level-action-height) + var(--space-24));
 }
@@ -5573,10 +5874,10 @@ input[type=checkbox]:checked::after {
 .list-surface .lcol {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
 }
 .list-surface .mode-switch { justify-self: start; }
-.list-surface #lw, .list-surface .rcol { position: static; max-height: none; }
+.list-surface .rcol { position: static; max-height: none; }
 @media (max-width: 900px) {
   .list-surface .split:has(.rcol.has) .lcol { display: none; }
 }
@@ -5587,6 +5888,60 @@ input[type=checkbox]:checked::after {
 }
 @media (min-width: 600px) and (max-height: 640px) {
   .lh .list-search { flex-basis: 160px; }
+}
+
+/* Phones and short screens scroll the whole page, so the app header and the page title move out of the way. */
+@media (max-width: 900px), (max-height: 500px) {
+  .shell-content:has(.list-surface, .legacy-surface) { height: auto; display: block; }
+  .shell-main:has(> .list-surface, > .legacy-surface), .legacy-surface:has(> .wh + .wl) { display: block; }
+  .list-surface .split { height: auto; }
+  .shell-main > .legacy-surface, .list-surface .lcol, .list-surface .rcol, .legacy-surface > .wl { overflow: visible; }
+  html:has(.list-surface .rcol .level-action-bar) { scroll-padding-block-end: calc(var(--level-action-height) + var(--space-24)); }
+}
+
+/* Short screens wide enough for two panes keep the detail in view beside the list. */
+@media (min-width: 901px) and (max-height: 500px) {
+  .list-surface .rcol {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100dvh;
+    overflow: auto;
+  }
+}
+
+.back-top { display: none; }
+.back-top:not([hidden]) {
+  position: fixed;
+  right: calc(var(--space-16) + env(safe-area-inset-right));
+  bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--size-border) solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+}
+.back-top > .i { width: 22px; height: 22px; }
+.back-top:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none; }
+@media (max-width: 900px), (max-height: 500px) {
+  /* Clear the sticky level actions instead of covering their buttons. */
+  body:has(.rcol.has .level-action-bar) .back-top { bottom: calc(var(--level-action-height) + var(--space-16)); }
+}
+@media (width > 900px) and (height > 500px) {
+  .back-top:not([hidden]) {
+    right: calc(var(--back-top-inset, 0px) + var(--space-32));
+    bottom: calc(var(--space-24) + var(--space-16));
+  }
+  /* Lets the last card scroll clear of the button. */
+  #lw { padding-block-end: calc(44px + var(--space-48)); }
 }
 
 .tag-manager h2 { display: flex; align-items: center; gap: var(--space-8); }
@@ -5632,7 +5987,7 @@ input[type=checkbox]:checked::after {
   --rim-lift: 0%;
 }
 
-:is(button.pri, button.go, .lh .list-add, .num button, [data-act=gdgo], .dgb [data-act=edit], [data-act=compare-toggle]) {
+:is(button.pri, button.go, .lh .list-add, .num button, [data-act=gdgo], .dgb [data-act=edit]) {
   --rim-lift-ink: white;
 }
 
@@ -5706,8 +6061,12 @@ input[type=checkbox]:checked::after {
     &.htext {
       --nav-ink: var(--hover-menu-ink);
       color: var(--hover-menu-ink);
-      text-decoration: underline;
-      text-underline-offset: 4px;
+
+      /* On the button the line would run under the arrow too: underlines reach every in-flow child. */
+      & > .htext-label {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
     }
 
     &.chip { --chip-highlight: 26%; }

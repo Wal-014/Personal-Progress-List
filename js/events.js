@@ -45,6 +45,7 @@ function zoomTimeline(factor) {
 
 function resizeOverlays() {
     syncDrawer();
+    syncBackToTop();
     if (viewing?.identity?.bio)
         updatePublicBio();
     const menu = qs('.pmenu:popover-open');
@@ -115,12 +116,14 @@ const ACTIONS = {
     adelete: a => confirmAccountDeletion(a),
     asignout: a => signOutFromMenu(a),
     csync: () => retryCloudSync(),
+    backtop: () => backToTop(),
     tab(a) {
         ui.tab = a.dataset.v;
         resetListFilters();
         ui.wl = null;
         ui.sel = null;
         ui.edit = 0;
+        ui.comparison.target = null;
         render();
         if (a.closest?.('.mode-switch'))
             qs('#q')?.focus({ preventScroll: true });
@@ -143,8 +146,8 @@ const ACTIONS = {
     guide: () => openModal(introDialog()),
     introhide: () => hideIntro(),
     ct() {
-        ui.tagFilter = [];
-        renderListTagFilters();
+        clearListView();
+        renderListFilters();
         renderList();
         qs('.lh .ms summary')?.focus();
     },
@@ -176,8 +179,12 @@ const ACTIONS = {
     'ranking-metric': a => setRankingMetric(a.dataset.v),
     'ranking-order': () => setRankingOrder(),
     'ranking-all': () => setRankingAll(),
-    'compare-toggle': () => toggleComparison(),
-    'compare-close': () => closeComparison(),
+    'compare-view': a => setCompareView(a.dataset.v),
+    'compare-kind': a => setComparisonKind(a.dataset.v),
+    'estimate-own': (a, id) => chooseOwnEstimate(id),
+    'estimate-clear': () => clearEstimate(),
+    'estimate-page': a => setEstimatePage(+a.dataset.v),
+    'estimate-use': a => useEstimatePosition(+a.dataset.v),
     'compare-pick': (a, id) => pickComparisonLevel(id),
     'compare-option': (button, id) => {
         selectComparisonSlot(+button.dataset.v, id);
@@ -317,7 +324,7 @@ const ACTIONS = {
         levelSearch.f = { rated: 'all', rates: [], diffs: [] };
         changeLevelFilters();
     },
-    gdpick: a => chooseLevelResult(a.form, levelSearch.results[a.dataset.i], a.matches(':focus-visible')),
+    gdpick: a => (a.form.id == 'estimate-search' ? chooseEstimateResult : chooseLevelResult)(a.form, levelSearch.results[a.dataset.i], a.matches(':focus-visible')),
     wdel(a, id) {
         askConfirm(t('wconf')).then(ok => {
             if (!ok)
@@ -381,7 +388,7 @@ function saveLevel(form) {
         return;
     }
     const position = form.elements.pos.value, old = findLevel(form.dataset.id), level = old || { id: newId('n') };
-    const fields = levelFromForm(form), maximum = maxRankPosition(fields.kind, level.id);
+    const fields = levelFromForm(form);
     // Older notes may exceed the limit; they are kept as they are until shortened, never cut on save.
     const notesError = fieldError('notes', fields.notes || '');
     if (notesError) {
@@ -389,17 +396,21 @@ function saveLevel(form) {
         form.reportValidity();
         return;
     }
-    Object.assign(level, fields);
+    // The level may have been added, in another tab or device, after the estimator opened this form.
+    if (!old && form.dataset.fromEstimate && findSameLevel(fields, fields.kind)) {
+        qs('#gdq').setCustomValidity(t('estDuplicate'));
+        qs('#gdq').reportValidity();
+        return;
+    }
+    Object.assign(level, fields, { lik: overallRating(fields, level) });
     if (!old)
         profile.levels.push(level);
     matchWithAredl([level]);
     matchWithDemonlist([level]);
-    removeFromOrder(level.id);
-    if (position) {
-        const order = profile.order[level.kind], before = rankedIds(level.kind)[Math.max(1, Math.min(maximum, +position)) - 1];
-        order.splice(before ? order.indexOf(before) : order.length, 0, level.id);
-    }
+    placeInOrder(level, position === '' ? null : +position);
     save();
+    if (form.dataset.fromEstimate)
+        return revealPlacedLevel(level);
     closeModal();
     if (ui.tab !== level.kind)
         resetListFilters();
@@ -579,6 +590,11 @@ function handleBodyClick(e, confirmed = false) {
 document.body.onclick = e => handleBodyClick(e);
 document.body.onsubmit = e => {
     e.preventDefault();
+    // The estimator reacts to every change, so there is nothing to send.
+    if (['estimate-search', 'estimate-metrics'].includes(e.target.id))
+        return;
+    if (e.target.id == 'estimate-place')
+        return placeEstimatedLevel(e.target);
     if (e.target.id == 'af')
         return submitAuth(e.target);
     if (e.target.id == 'pf')
@@ -600,9 +616,14 @@ document.body.onsubmit = e => {
 function onPaneScroll({ target: pane }) {
     if (pane.matches?.(SCROLL_PANES))
         updateScrollFades(pane);
+    if (pane.matches?.(LIST_PANE))
+        syncBackToTop();
 }
 
 document.addEventListener('scroll', onPaneScroll, { capture: true, passive: true });
+window.addEventListener('scroll', () => syncBackToTop(), { passive: true });
+for (const type of ['wheel', 'pointerdown', 'keydown'])
+    document.addEventListener(type, () => stopBackToTop(), { capture: true, passive: true });
 
 const invalidForms = new WeakSet();
 
@@ -627,8 +648,6 @@ document.addEventListener('invalid', showInvalidField, true);
 function setListQuery(input) {
     ui.q = input.value.toLowerCase();
     renderList();
-    if (!ui.q)
-        scrollSel();
 }
 
 document.body.oninput = e => {
@@ -650,10 +669,18 @@ document.body.oninput = e => {
         e.target.setCustomValidity(fieldError(e.target.name, e.target.value));
     if (e.target.form?.id == 'fm' && (/^(?:attC|attN|t(?:N|P|PC)_[hms])$/.test(e.target.name)))
         updateTotals(e.target.form);
+    if (e.target.dataset.ratingPart != null)
+        updateOverallRating(e.target.form);
     if (e.target.id == 'tgq')
         renderTagSuggestions();
+    if (e.target.form?.id == 'estimate-metrics')
+        setEstimateMetrics(e.target.form);
+    if (e.target.id == 'est-position')
+        ui.estimate.position = e.target.value;
     if (e.target.id == 'gdq')
         scheduleLevelSearch();
+    if (e.target.id == 'gdq' && e.target.form?.id == 'estimate-search')
+        renderEstimateOwnMatches(e.target.value);
     if (e.target.id == 'q')
         setListQuery(e.target);
 };
@@ -661,8 +688,10 @@ document.body.onchange = e => {
     const input = e.target, ds = input.dataset;
     if (input.id == 'pcountry')
         return updateCountryPreview(input);
-    if (input.name == 'tagf')
-        return setListTagFilter();
+    if (['tagf', 'difff', 'ratef'].includes(input.name))
+        return setListFilters();
+    if (input.id == 'listsort')
+        return setListSort(input.value);
     if (['gdrate', 'gddiff'].includes(input.name))
         return setLevelFilter(input);
     if (ds.wp != null)
@@ -717,6 +746,15 @@ function accountRendered() {
 }
 
 document.addEventListener('close', () => queueMicrotask(accountRendered), true);
+
+/** Room for an open dropdown panel down to the viewport edge, or to the edge of the dialog or list pane it scrolls in. */
+function dropdownRoom(disclosure) {
+    const panelTop = disclosure.querySelector('.msp').getBoundingClientRect().top;
+    const listPane = disclosure.closest(LIST_PANE) && scrollingListPane();
+    const scrollBox = disclosure.closest('dialog .box') || listPane;
+    return Math.max(0, Math.min(innerHeight, scrollBox?.getBoundingClientRect().bottom ?? innerHeight) - panelTop - 12);
+}
+
 /** Fits an open dropdown panel inside the viewport. */
 document.addEventListener('toggle', e => {
     const disclosure = e.target;
@@ -729,10 +767,7 @@ document.addEventListener('toggle', e => {
         return;
     }
     const optionsPanel = disclosure.querySelector('.msp');
-    if (!disclosure.closest('dialog')) {
-        const panelTop = optionsPanel.getBoundingClientRect().top;
-        optionsPanel.style.setProperty('--ms-height', Math.max(0, innerHeight - panelTop - 12) + 'px');
-    }
+    optionsPanel.style.setProperty('--ms-height', dropdownRoom(disclosure) + 'px');
     if (document.activeElement == summary)
         optionsPanel.querySelector('label:not([hidden]) input')?.focus({ preventScroll: true });
 }, true);
@@ -746,6 +781,15 @@ document.addEventListener('focusin', e => {
     if (e.target.dataset?.compareSlot != null)
         setComparisonTarget(+e.target.dataset.compareSlot);
 });
+
+/** Browsers do not scroll to a focused control that is already inside the viewport, even when the sticky level actions cover it. */
+function revealFocusUnderActions({ target }) {
+    const bar = target.closest?.('.rcol, dialog .box')?.querySelector('.level-action-bar');
+    if (bar && !bar.contains(target) && target.getBoundingClientRect().bottom > bar.getBoundingClientRect().top)
+        target.scrollIntoView({ block: 'nearest' });
+}
+
+document.addEventListener('focusin', revealFocusUnderActions);
 
 /** Arrow keys move through a comparison picker's options, wrapping around, and Escape returns to its search box; true when the key was handled. */
 function comparePickerKeydown(e) {

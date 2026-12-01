@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 import { existsSync } from 'node:fs';
 
-const { app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js'], { localStorage: {} });
+const { app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js'], { localStorage: {} });
 
 test('each difficulty and rating gets its face and halo', () => {
     const faceFile = app('faceFile');
@@ -34,7 +34,7 @@ test('a missing difficulty is told apart from an unrated level', () => {
 
 for (const [lang, unknown] of [['es', 'Hard · tipo de rate desconocido'], ['en', 'Hard · rate type unknown']])
     test(`${lang}: an unknown rating tier is labelled without inventing a halo`, () => {
-        const { app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js'], { localStorage: {} });
+        const { app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js'], { localStorage: {} });
         app(`ui.lang = '${lang}'`);
         const label = app('difficultyLabel');
         assert.equal(label({ diff: 'Hard', rating: null }), unknown);

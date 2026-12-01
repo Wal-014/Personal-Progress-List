@@ -16,7 +16,7 @@ function device() {
         addEventListener: (name, work) => { if (name === 'close') closeListeners.push(work); },
         showModal() {}, close() { closed++; for (const work of closeListeners.splice(0)) work(); }, remove() {} };
     const document = { body: {}, querySelector: selector => nodes[selector] || null, addEventListener() {} };
-    const env = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/account.js', 'js/cloud-model.js', ...syncScripts, 'js/demonlist.js', 'js/api.js', 'js/ranking-sync.js', 'js/notifications.js', 'js/components/dialogs.js', 'js/components/local-data.js', 'js/components/home.js', 'js/components/shell.js', 'js/components/account-ui.js', 'js/components/help-tip.js', 'js/events.js'], {
+    const env = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/account.js', 'js/cloud-model.js', ...syncScripts, 'js/demonlist.js', 'js/api.js', 'js/ranking-sync.js', 'js/notifications.js', 'js/components/dialogs.js', 'js/components/local-data.js', 'js/components/home.js', 'js/components/shell.js', 'js/components/account-ui.js', 'js/components/help-tip.js', 'js/events.js'], {
         document, window: { addEventListener() {} }, localStorage: storage,
         queueMicrotask: task => tasks.push(task), setTimeout: task => tasks.push(task), clearTimeout() {},
         navigator: { onLine: true }, render() {}, renderTagSuggestions() {}, URL, Blob
@@ -287,7 +287,7 @@ for (const [field, input, expected] of [
     ['name', '\u0001A\u007f', 'A'], ['creator', 'C'.repeat(101), 'C'.repeat(100)],
     ['notes', 'x'.repeat(5001), 'x'.repeat(5000)], ['link', 'data:text/plain,bad', ''],
     ['link', 'https://example.test/' + 'x'.repeat(500), ('https://example.test/' + 'x'.repeat(500)).slice(0, 500)],
-    ['enj', 11, 10], ['lik', -11, 0], ['attN', -1, 0], ['attC', 1e9 + 1, 1e9],
+    ['enj', 11, 10], ['lik', -11, 0], ['gameplay', 11, 10], ['creativity', -1, 0], ['song', 'x', null], ['decoration', 7.34, 7.3], ['attN', -1, 0], ['attC', 1e9 + 1, 1e9],
     ['tN', -1, 0], ['tP', 1e9 + 1, 1e9], ['tPC', 1e9 + 1, 1e9],
     ['deaths', { 101: 1, 50: 2.5, 99: -1, 20: 10000001 }, { 20: 10000000 }],
     ['levelId', '123abc', null], ['levelId', '1234567890123', null], ['diff', 'malicious', null],
@@ -297,6 +297,14 @@ for (const [field, input, expected] of [
     d.context.source = { ...data(), levels: [level('n1', { [field]: input })] };
     const result = plain(d.app('cleanMigrationData(source)'));
     assert.deepEqual(result.data.levels[0][field], expected);
+    assert.equal(result.adjusted, 1);
+});
+
+test('cleaning keeps a complete breakdown with its exact overall rating and repairs one that disagrees', () => {
+    const d = device(), breakdown = { gameplay: 8.1, creativity: 8.1, song: 8.1, decoration: 8.2 };
+    d.context.source = { ...data(), levels: [level('n1', { ...breakdown, lik: 8.125 }), level('n2', { ...breakdown, lik: 3 }), level('n3', { ...breakdown, song: null, lik: 7.5 })] };
+    const result = plain(d.app('cleanMigrationData(source)'));
+    assert.deepEqual(result.data.levels.map(entry => entry.lik), [8.125, 8.125, 7.5]);
     assert.equal(result.adjusted, 1);
 });
 

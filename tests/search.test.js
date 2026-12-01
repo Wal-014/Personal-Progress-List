@@ -49,7 +49,7 @@ function searchForm() {
         }[selector];
     }, querySelectorAll: () => [], addEventListener() {} };
     input.focus = () => { document.activeElement = input; };
-    const scripts = loadScripts(['js/config.js', 'js/utils.js', 'js/state.js', 'js/i18n.js', 'js/demonlist.js', 'js/api.js', 'js/sheet.js', 'js/relay.js', 'js/gd.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/components/search.js'], {
+    const scripts = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/i18n.js', 'js/demonlist.js', 'js/api.js', 'js/sheet.js', 'js/relay.js', 'js/gd.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/components/search.js'], {
         document, localStorage: {}, AbortSignal, URLSearchParams, Date: { now: () => now }, window: { addEventListener() {} },
         setTimeout(callback, delay) { timers.set(++timerId, { at: now + delay, callback }); return timerId; },
         clearTimeout(id) { timers.delete(id); },
@@ -115,14 +115,14 @@ test('switching language redraws both mode labels in English', () => {
 
 const searchMessages = {
     es: {
-        busy: 'Buscando…', one: '1 resultado.', many: '2 resultados, los más parecidos primero.', none: 'Ningún nivel coincide.', suggestion: '¿Quisiste decir:',
+        busy: 'Buscando…', one: '1 resultado.', many: '2 resultados, los más parecidos primero.', none: 'Nivel no encontrado: ningún nivel de GDHistory ni de la hoja de la comunidad coincide.', suggestion: '¿Quisiste decir:',
         partial: 'GDHistory no responde: solo se muestran niveles rated de la hoja de la comunidad.',
         noneRated: 'Ningún nivel rated coincide. GDHistory no responde, así que no se han podido buscar los niveles sin rate.',
         unavailable: 'Ahora no se pueden buscar niveles sin rate porque GDHistory no responde. Prueba de nuevo en unos minutos, o elige Todos o Rateados para buscar en la hoja de la comunidad.',
         error: 'La búsqueda no está disponible: no se ha podido cargar la hoja de la comunidad y GDHistory no responde. Prueba de nuevo en unos minutos.'
     },
     en: {
-        busy: 'Searching…', one: '1 result.', many: '2 results, best matches first.', none: 'No levels match.', suggestion: 'Did you mean:',
+        busy: 'Searching…', one: '1 result.', many: '2 results, best matches first.', none: 'Level not found: nothing in GDHistory or the community sheet matches.', suggestion: 'Did you mean:',
         partial: 'GDHistory is not responding: only rated levels from the community sheet are shown.',
         noneRated: 'No rated level matches. GDHistory is not responding, so unrated levels could not be searched.',
         unavailable: 'Unrated levels cannot be searched right now because GDHistory is not responding. Try again in a few minutes, or choose All or Rated to search the community sheet.',
@@ -357,7 +357,7 @@ test('picking a result drops the next page already in flight', async () => {
 
 test('picking a result fills the level fields and preserves typed values', async () => {
     const form = searchForm();
-    form.load(['js/components/levels.js']);
+    form.load(['js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js']);
     form.app(`ui.lang = 'en'; profile = emptyProfile();
         aredlCache = [{ k: 'd', i: 1, n: 'Honeycomb', p: 12 }];
         demonlistCache = [[1, 34]]`);
@@ -366,6 +366,7 @@ test('picking a result fills the level fields and preserves typed values', async
     const typed = { pos: '1', attN: '120', attC: '5', tN_m: '15', tP_s: '20', notes: 'Practice the ending', tg: 'Progress' };
     for (const [name, value] of Object.entries(typed))
         fields[name] = { value };
+    fields.nlw = { value: '' };
     form.type('comb');
     await form.tick(400);
     form.pick();

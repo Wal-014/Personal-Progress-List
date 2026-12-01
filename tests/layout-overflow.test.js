@@ -38,11 +38,52 @@ for (const token of css.matchAll(/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|
     start = token.index + 1;
 }
 
+test('wishlist cards keep their content height at every viewport size, so the list scrolls instead', () => {
+    const card = blocks.find(({ selector, parents }) => selector === '.wl > .wi' && !parents.length);
+    assert.ok(card?.declarations.includes('flex: none'));
+});
+
+test('phones and short screens scroll the page instead of the panes, so the headers can leave the viewport', () => {
+    const pageMode = ({ parents }) => parents.some(parent => parent.selector === '@media (max-width: 900px), (max-height: 500px)');
+    const rule = selector => blocks.find(block => block.selector === selector && pageMode(block));
+    assert.ok(rule('.shell-content:has(.list-surface, .legacy-surface)')?.declarations.includes('height: auto'));
+    assert.ok(rule('.shell-main > .legacy-surface, .list-surface .lcol, .list-surface .rcol, .legacy-surface > .wl')?.declarations.includes('overflow: visible'));
+    assert.ok(rule('.list-surface .split')?.declarations.includes('height: auto'));
+    assert.ok(rule('html:has(.list-surface .rcol .level-action-bar)')?.declarations.some(value => value.startsWith('scroll-padding-block-end: calc(var(--level-action-height)')));
+});
+
+test('on desktop the list controls and cards scroll together as one pane', () => {
+    const rule = selector => blocks.find(block => block.selector === selector && !block.parents.length)?.declarations ?? [];
+    assert.ok(rule('.shell-main > .legacy-surface, .list-surface .lcol, .list-surface .rcol, .legacy-surface > .wl').includes('overflow: auto'));
+    for (const { selector, declarations } of blocks)
+        if (/(?:^|[\s,])#lw\s*(?:,|$)/.test(selector))
+            assert.ok(!declarations.some(value => /^(?:overflow|max-height)/.test(value)), `${selector} must not scroll on its own`);
+});
+
+test('the Back to top button floats in every layout and steps aside for dialogs, the drawer and level actions', () => {
+    const base = selector => blocks.find(block => block.selector === selector && !block.parents.length);
+    const inMedia = (media, selector) => blocks.find(block => block.selector === selector && block.parents.some(parent => parent.selector === media));
+    const inPageMode = selector => inMedia('@media (max-width: 900px), (max-height: 500px)', selector);
+    assert.ok(base('.back-top')?.declarations.includes('display: none'));
+    const shown = base('.back-top:not([hidden])');
+    assert.ok(shown?.declarations.includes('position: fixed') && shown.declarations.includes('width: 44px') && shown.declarations.includes('height: 44px'));
+    assert.ok(base('body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top')?.declarations.includes('display: none'));
+    const desktop = '@media (width > 900px) and (height > 500px)';
+    assert.ok(inMedia(desktop, '.back-top:not([hidden])')?.declarations.some(value => /^right:.*--back-top-inset/.test(value)));
+    assert.ok(inMedia(desktop, '#lw')?.declarations.some(value => /^padding-block-end: calc\(44px/.test(value)), 'the last card must scroll clear of the button');
+    assert.ok(inPageMode('body:has(.rcol.has .level-action-bar) .back-top')?.declarations.some(value => value.includes('var(--level-action-height)')));
+});
+
 test('level actions stick to the bottom of the panel scrollport', () => {
     const bar = blocks.find(({ selector }) => selector === '.level-action-bar');
     assert.ok(bar);
     assert.ok(bar.declarations.includes('position: sticky'));
     assert.ok(bar.declarations.includes('inset-block-end: 0'));
+});
+
+test('a page heading followed by an action keeps its natural width, so the action wraps instead of squeezing it', () => {
+    const heading = blocks.find(({ selector, parents }) => selector === '.page-title > h2:has(+ button)' && !parents.length);
+    assert.ok(heading?.declarations.includes('flex-basis: auto'));
 });
 
 test('the responsive drawer header stays transparent and only its button catches clicks', () => {
@@ -52,6 +93,61 @@ test('the responsive drawer header stays transparent and only its button catches
     assert.ok(header.declarations.includes('position: sticky'));
     assert.ok(header.declarations.includes('pointer-events: none'));
     assert.ok(button?.declarations.includes('pointer-events: auto'));
+});
+
+test('the first-visit guide spans its own Home row instead of sharing one with the lists', () => {
+    const intro = blocks.find(({ selector, parents }) => selector === '.hintro' && !parents.length);
+    assert.ok(intro?.declarations.includes('grid-column: 1 / -1'));
+});
+
+test('Home text links underline only their label on hover, so the arrow stays clean', () => {
+    const hovered = blocks.filter(({ selector, parents }) => selector === '&.htext' && parents.some(parent => parent.selector.includes(':hover')));
+    assert.equal(hovered.length, 1);
+    assert.ok(!hovered[0].declarations.some(value => value.startsWith('text-decoration')));
+    const label = blocks.find(({ selector, parents }) => selector === '& > .htext-label' && parents.includes(hovered[0]));
+    assert.ok(label?.declarations.includes('text-decoration: underline'));
+});
+
+test('generic dialog and panel button styles leave the small help buttons alone', () => {
+    const exclusions = blocks.flatMap(({ selector }) => [...selector.matchAll(/(?:\.modal|\.rcol\)) button:where\(:not\(([^)]*)\)\)/g)].map(match => match[1]));
+    assert.ok(exclusions.length >= 2);
+    for (const list of exclusions)
+        assert.match(list, /\.help-tip/);
+    assert.ok(blocks.some(({ selector }) => selector === '.deaths-input button:not(.help-tip)'));
+});
+
+test('a help button keeps clear of the field under its label', () => {
+    const head = blocks.find(({ selector }) => selector === '.field-head');
+    const ring = blocks.find(({ selector }) => selector === '.help-tip::after');
+    const [vertical] = ring.declarations.find(value => value.startsWith('inset:')).match(/-?\d+px/g).map(parseFloat);
+    assert.ok(head.declarations.includes('margin-bottom: var(--space-4)'));
+    assert.ok(-vertical < 4, 'the hit ring must stay inside the 4px gap');
+});
+
+test('external rank fields size to their label and help button, so a long label does not wrap away from its ?', () => {
+    const rule = selector => blocks.find(block => block.selector === selector && !block.parents.length)?.declarations ?? [];
+    assert.ok(rule('#fm .level-ranks').includes('display: flex') && rule('#fm .level-ranks').includes('flex-wrap: wrap'));
+    assert.ok(rule('.level-ranks > div').includes('flex: 1 1 auto'));
+    assert.ok(rule('#fm .level-ranks output:not(#fm-nlw)').includes('contain: inline-size'));
+});
+
+test('the level details follow the width of their panel, with a compact thumbnail and a capped 16:9 video', () => {
+    const base = selector => blocks.find(block => block.selector === selector && !block.parents.length)?.declarations ?? [];
+    const inPanel = (minimum, selector) => blocks.find(block => block.selector === selector && block.parents.some(parent => parent.selector === `@container level-panel (width >= ${minimum})`))?.declarations ?? [];
+    assert.ok(blocks.some(({ selector, parents, declarations }) => selector === '.rcol' && !parents.length && declarations.includes('container: level-panel / inline-size')));
+    assert.ok(base('.box .hero').includes('height: clamp(100px, 30cqi, 120px)'));
+    assert.ok(inPanel('28rem', '.level-detail > .hero').includes('aspect-ratio: 16 / 9'));
+    assert.ok(inPanel('34rem', '.level-detail > .dgrid:has(> .level-section ~ .level-section)').includes('grid-template-columns: repeat(2, minmax(0, 1fr))'));
+    assert.ok(inPanel('34rem', '.level-detail .level-section.wide, .level-detail .level-section:nth-child(odd of :not(.wide)):nth-last-child(1 of :not(.wide))').includes('grid-column: 1 / -1'));
+    assert.ok(base('.yt').includes('max-width: 18rem'));
+    assert.ok(base('.yt img').includes('aspect-ratio: 16 / 9') && base('.yt img').includes('object-fit: cover'));
+});
+
+test('dropdown panels float over the form in every context instead of pushing it down', () => {
+    const positioned = blocks.filter(({ selector, declarations }) => /\.msp\b/.test(selector) && declarations.some(value => value.startsWith('position:')));
+    assert.ok(positioned.length);
+    for (const { selector, declarations } of positioned)
+        assert.ok(declarations.includes('position: absolute'), selector);
 });
 
 test('buttons have no global brightness filter on hover', () => {

@@ -4,14 +4,14 @@ import { loadScripts } from './load-scripts.js';
 
 /** Loads the list scripts and the event handlers with a stub DOM; `calls` records the redraws they ask for. */
 const createApp = () => {
-    const calls = [], dom = {};
-    const document = { body: {}, addEventListener() {}, querySelector: selector => dom[selector] ?? null, querySelectorAll: selector => dom[selector] ?? [] };
-    const { context, app, load } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/demonlist.js', 'js/api.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/components/levels.js', 'js/events.js'], { localStorage: {}, document, window: { addEventListener() {} } });
+    const calls = [], dom = {}, listeners = [];
+    const document = { body: {}, addEventListener: (type, listener) => listeners.push([type, listener]), querySelector: selector => dom[selector] ?? null, querySelectorAll: selector => dom[selector] ?? [] };
+    const { context, app, load } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/demonlist.js', 'js/api.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], { localStorage: {}, document, window: { addEventListener() {} } });
     for (const name of ['render', 'closeModal', 'openModal', 'tagsUI'])
         context[name] = () => calls.push(name);
     context.askConfirm = async () => true;
     app('store = { cur: "p", profs: { p: { name: "P", color: "#ffe94d", data: emptyProfile() } } }; profile = store.profs.p.data; ui.tab = "classic"');
-    return { app, calls, context, dom, load };
+    return { app, calls, context, dom, load, listeners };
 };
 const tagFilter = app => [...app('ui.tagFilter')];
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -47,30 +47,47 @@ test('opening a level from the timeline or from a dialog clears the list filters
     assert.deepEqual([app('ui.edit'), app('ui.q'), tagFilter(app)], [1, '', []]);
 });
 
-test('the clear button empties only the tag filter and focuses the dropdown', () => {
+test('the clear button empties every filter group and the order, keeps the name search and focuses the dropdown', () => {
     const { app, context, dom } = createApp();
     let focused = false;
     const redraws = [];
     dom['.lh .ms summary'] = { focus: () => focused = true };
-    context.renderListTagFilters = () => redraws.push('filters');
+    context.renderListFilters = () => redraws.push('filters');
     context.renderList = () => redraws.push('list');
-    app('ui.q = "blood"; ui.tagFilter = ["A", "B"]');
+    app('ui.q = "blood"; ui.tagFilter = ["A", "B"]; ui.diffFilter = ["Hard"]; ui.rateFilter = ["epic"]; ui.listSort = "name"');
     app('ACTIONS.ct()');
     assert.deepEqual(tagFilter(app), []);
+    assert.deepEqual([[...app('ui.diffFilter')], [...app('ui.rateFilter')], app('ui.listSort')], [[], [], 'rank']);
     assert.equal(app('ui.q'), 'blood');
     assert.deepEqual(redraws, ['filters', 'list']);
     assert.equal(focused, true);
 });
 
-test('ticking the dropdown sets the tag filter from every checked box', () => {
+test('ticking any group of the dropdown sets every group from its checked boxes', () => {
     const { app, context, dom } = createApp();
     const redraws = [];
     dom['.lh input[name=tagf]:checked'] = [{ value: 'A' }, { value: 'C' }];
-    context.renderListTagFilters = () => redraws.push('filters');
+    dom['.lh input[name=difff]:checked'] = [{ value: 'Extreme Demon' }];
+    dom['.lh input[name=ratef]:checked'] = [{ value: 'epic' }, { value: 'unrated' }];
+    context.renderListFilters = () => redraws.push('filters');
     context.renderList = () => redraws.push('list');
-    app('document.body.onchange')({ target: { name: 'tagf', dataset: {} } });
-    assert.deepEqual(tagFilter(app), ['A', 'C']);
-    assert.deepEqual(redraws, ['filters', 'list']);
+    for (const name of ['tagf', 'difff', 'ratef']) {
+        app('document.body.onchange')({ target: { name, dataset: {} } });
+        assert.deepEqual([tagFilter(app), [...app('ui.diffFilter')], [...app('ui.rateFilter')]], [['A', 'C'], ['Extreme Demon'], ['epic', 'unrated']]);
+    }
+    assert.deepEqual(redraws, ['filters', 'list', 'filters', 'list', 'filters', 'list']);
+});
+
+test('choosing a display order sets it, and an unknown value falls back to the ranking', () => {
+    const { app, context } = createApp();
+    const redraws = [];
+    context.renderListFilters = () => redraws.push('filters');
+    context.renderList = () => redraws.push('list');
+    app('document.body.onchange')({ target: { id: 'listsort', value: 'rate', dataset: {} } });
+    assert.equal(app('ui.listSort'), 'rate');
+    app('document.body.onchange')({ target: { id: 'listsort', value: 'bogus', dataset: {} } });
+    assert.equal(app('ui.listSort'), 'rank');
+    assert.deepEqual(redraws, ['filters', 'list', 'filters', 'list']);
 });
 
 test('deleting a tag removes it from the active filter', async () => {
@@ -114,26 +131,79 @@ test('invalid tag changes keep the draft and expose the error beside its field',
     assert.equal(app('profile.tags.map(tag => tag.name).join(",")'), 'A,B');
 });
 
-test('the dropdown summary names one selected tag and counts several', () => {
-    const { app } = createApp();
-    const summary = selection => app(`ui.tagFilter = ${JSON.stringify(selection)}; listTagSummary()`);
-    assert.equal(summary([]), 'Filtros');
-    assert.equal(summary(['Fluked']), 'Filtros · Fluked');
-    assert.equal(summary(['Fluked', 'Rebeated']), 'Filtros · 2');
+test('an open dropdown fits above the viewport edge, or above the edge of the dialog it scrolls in', () => {
+    const { app, context } = createApp();
+    context.innerHeight = 800;
+    const disclosure = dialogBottom => ({
+        querySelector: () => ({ getBoundingClientRect: () => ({ top: 300 }) }),
+        closest: selector => selector == 'dialog .box' && dialogBottom != null ? { getBoundingClientRect: () => ({ bottom: dialogBottom }) } : null
+    });
+    const room = app('dropdownRoom');
+    assert.equal(room(disclosure()), 488);
+    assert.equal(room(disclosure(600)), 288);
+    assert.equal(room(disclosure(900)), 488, 'a dialog taller than the viewport still stops at the viewport');
+    assert.equal(room(disclosure(250)), 0);
 });
 
-test('renderListTagFilters syncs the checkboxes, summary and clear button in place', () => {
+test('the list filters fit above the edge of the list pane while it scrolls on its own, and above the viewport edge while the page scrolls', () => {
+    const { app, context } = createApp();
+    context.innerHeight = 800;
+    const pane = { getBoundingClientRect: () => ({ bottom: 700 }) };
+    context.scrollingListPane = () => pane;
+    const inList = { querySelector: () => ({ getBoundingClientRect: () => ({ top: 300 }) }), closest: selector => selector == '.lcol' ? pane : null };
+    const elsewhere = { ...inList, closest: () => null };
+    const room = app('dropdownRoom');
+    assert.equal(room(inList), 388);
+    assert.equal(room(elsewhere), 488);
+    context.scrollingListPane = () => null;
+    assert.equal(room(inList), 488);
+});
+
+test('opening a dropdown inside a dialog caps its panel at the dialog edge', () => {
+    const { context, listeners } = createApp();
+    context.innerHeight = 800;
+    const props = {};
+    const panel = { getBoundingClientRect: () => ({ top: 300 }), querySelector: () => null, style: { setProperty: (name, value) => props[name] = value } };
+    const disclosure = { open: true, matches: selector => selector == '.ms', contains: () => false,
+        querySelector: selector => selector == 'summary' ? {} : panel,
+        closest: selector => selector == 'dialog .box' ? { getBoundingClientRect: () => ({ bottom: 600 }) } : null };
+    for (const [type, listener] of listeners.filter(([type]) => type == 'toggle'))
+        listener({ type, target: disclosure });
+    assert.equal(props['--ms-height'], '288px');
+});
+
+test('the dropdown summary names the one chosen value of any group and counts several', () => {
+    const { app } = createApp();
+    const summary = (tags, diffs = [], rates = []) => app(`ui.tagFilter = ${JSON.stringify(tags)}; ui.diffFilter = ${JSON.stringify(diffs)}; ui.rateFilter = ${JSON.stringify(rates)}; listFilterSummary()`);
+    assert.equal(summary([]), 'Filtros');
+    assert.equal(summary(['Fluked']), 'Filtros · Fluked');
+    assert.equal(summary([], ['Extreme Demon']), 'Filtros · Extreme Demon');
+    assert.equal(summary([], ['unrated']), 'Filtros · Sin rate');
+    assert.equal(summary([], [], ['legendary']), 'Filtros · Legendary');
+    assert.equal(summary([], [], ['unknown']), 'Filtros · Desconocido');
+    assert.equal(summary(['Fluked', 'Rebeated']), 'Filtros · 2');
+    assert.equal(summary(['Fluked'], ['Hard'], ['epic']), 'Filtros · 3');
+});
+
+test('renderListFilters syncs every group, the summary, the order and the clear button in place', () => {
     const { app, dom } = createApp();
-    const inputs = [{ value: 'A', checked: true }, { value: 'B', checked: false }], summary = {}, clear = {};
+    const inputs = [{ name: 'tagf', value: 'A', checked: true }, { name: 'tagf', value: 'B', checked: false },
+        { name: 'difff', value: 'Hard', checked: false }, { name: 'ratef', value: 'epic', checked: true }];
+    const summary = {}, clear = {}, order = {};
     dom['.lh .ms'] = { querySelectorAll: () => inputs, querySelector: () => summary };
     dom['.lh [data-act=ct]'] = clear;
-    app('ui.tagFilter = ["B"]; renderListTagFilters()');
-    assert.deepEqual(inputs.map(input => input.checked), [false, true]);
-    assert.equal(summary.textContent, 'Filtros · B');
+    dom['#listsort'] = order;
+    app('ui.tagFilter = ["B"]; ui.diffFilter = ["Hard"]; renderListFilters()');
+    assert.deepEqual(inputs.map(input => input.checked), [false, true, true, false]);
+    assert.equal(summary.textContent, 'Filtros · 2');
+    assert.equal(order.value, 'rank');
     assert.equal(clear.hidden, false);
-    app('ui.tagFilter = []; renderListTagFilters()');
-    assert.deepEqual(inputs.map(input => input.checked), [false, false]);
+    app('ui.tagFilter = []; ui.diffFilter = []; renderListFilters()');
+    assert.deepEqual(inputs.map(input => input.checked), [false, false, false, false]);
     assert.equal(clear.hidden, true);
+    app('ui.listSort = "name"; renderListFilters()');
+    assert.equal(order.value, 'name');
+    assert.equal(clear.hidden, false, 'a display order alone can be cleared');
 });
 
 test('the list header offers only its own tags, escaped, with the selection checked', () => {
@@ -148,7 +218,7 @@ test('the list header offers only its own tags, escaped, with the selection chec
     assert.deepEqual([...classic.matchAll(/name=tagf value="([^"]*)"/g)].map(m => m[1]), ['B', 'x&quot;y']);
     assert.match(classic, /value="B" checked>/);
     assert.match(classic, /class=filter-label>Filtros · B<\/span>/);
-    assert.match(classic, /data-act=ct aria-label="Quitar filtros de tags" title="Quitar filtros de tags">/);
+    assert.match(classic, /data-act=ct aria-label="Quitar filtros y orden" title="Quitar filtros y orden">/);
     assert.doesNotMatch(classic, /name=tagf value="Plat"/);
     app('ui.tab = "platform"; ui.tagFilter = []');
     const platform = app('lcol()');

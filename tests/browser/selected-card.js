@@ -10,7 +10,7 @@ export default async function checkSelectedCard(page) {
             profile.order.classic = profile.levels.map(level => level.id);
             ui.theme = '${theme}'; ui.tab = 'classic'; ui.sel = ${width > 900 ? "'l0'" : 'null'}; ui.edit = 0; render()`);
         const state = await page.evaluate(() => {
-            const list = document.querySelector('#lw'), card = document.querySelector('.lv.rank-1'), style = getComputedStyle(card);
+            const list = document.querySelector('.lcol'), card = document.querySelector('.lv.rank-1'), style = getComputedStyle(card);
             const glow = parseFloat(style.boxShadow.match(/(\d+(?:\.\d+)?)px 0px$/)?.[1] || 0);
             return {
                 selected: card.classList.contains('sel'), left: style.borderLeftColor, top: style.borderTopColor,

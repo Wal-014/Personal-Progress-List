@@ -17,7 +17,7 @@ function formFixture(lang = 'en') {
         FormData: class extends URLSearchParams { constructor(form) { super(form.entries); } },
         render() {}, closeModal() {}, scrollSel() {}, renderTagSuggestions() {}
     });
-    f.load(['js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/components/levels.js', 'js/components/search.js', 'js/events.js']);
+    f.load(['js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js', 'js/events.js']);
     f.app('profile = emptyProfile()');
     f.app('ui.lang = ' + JSON.stringify(lang));
     return { ...f, nodes };
@@ -51,7 +51,7 @@ test('level form groups attempts, times and totals separately, with read-only lo
 
 test('picking results updates the top and list label from current form fields', async () => {
     const f = formFixture();
-    const form = { id: 'fm', isConnected: true, dataset: {}, elements: Object.fromEntries(['name', 'lid', 'creator', 'diff', 'rating', 'kind', 'kindT', 'ap', 'pos'].map(key => [key, { value: '' }])) };
+    const form = { id: 'fm', isConnected: true, dataset: {}, elements: Object.fromEntries(['name', 'lid', 'creator', 'diff', 'rating', 'kind', 'kindT', 'ap', 'pos', 'nlw'].map(key => [key, { value: '' }])) };
     for (const [level, value, label] of [
         [{ name: 'Bloodbath', levelId: '42', kind: 'classic' }, '#125', 'Top in AREDL'],
         [{ name: 'Platform Trial', levelId: '45', kind: 'platform' }, '#12', 'Top in AREPL'],
@@ -71,7 +71,7 @@ test('a lookup finishing after the form closes leaves the value and the next for
     label.textContent = 'Top in AREPL';
     const form = {
         isConnected: true,
-        elements: Object.fromEntries(Object.entries({ name: 'Bloodbath', lid: '42', kind: 'classic', rating: '', diff: '', ap: '#7' })
+        elements: Object.fromEntries(Object.entries({ name: 'Bloodbath', lid: '42', kind: 'classic', rating: '', diff: '', ap: '#7', nlw: '' })
             .map(([key, value]) => [key, { value }]))
     };
     const lookup = f.app('fillAredlPosition')(form);
@@ -84,7 +84,7 @@ test('a lookup finishing after the form closes leaves the value and the next for
 test('picking a result without downloadable lists keeps the shown top', async () => {
     const f = formFixture();
     f.app('aredlCache = []');
-    const form = { id: 'fm', isConnected: true, dataset: {}, elements: Object.fromEntries(['name', 'lid', 'creator', 'diff', 'rating', 'kind', 'kindT', 'ap', 'pos'].map(key => [key, { value: '' }])) };
+    const form = { id: 'fm', isConnected: true, dataset: {}, elements: Object.fromEntries(['name', 'lid', 'creator', 'diff', 'rating', 'kind', 'kindT', 'ap', 'pos', 'nlw'].map(key => [key, { value: '' }])) };
     form.elements.ap.value = '#7';
     f.app('pickLevel')(form, { name: 'New', levelId: '99', kind: 'platform', diff: 'Extreme Demon', rating: 'rated' });
     await new Promise(resolve => setTimeout(resolve));
@@ -112,7 +112,7 @@ test('only details show external ranks, including pending, missing and escaped p
     const cases = [
         [{ s: 'r', p: 125 }, '#125'], [{ s: 'r', p: 0 }, '#0'], [{ s: 'r', p: '<&' }, '#&lt;&amp;'],
         [{ s: 'p' }, 'Awaiting placement'], [{ s: 'r' }, 'On the list'], [{ s: 'r', p: null }, 'On the list'],
-        [{ s: 'n' }, 'Not on list'], [{ s: 'unknown' }, '—'], [null, '—'], [undefined, '—']
+        [{ s: 'n' }, '—'], [{ s: 'unknown' }, '—'], [null, '—'], [undefined, '—']
     ];
     for (const [kind, list] of [['classic', 'AREDL'], ['platform', 'AREPL']]) {
         for (const [ar, value] of cases) {
@@ -124,7 +124,7 @@ test('only details show external ranks, including pending, missing and escaped p
 });
 
 function fixture(extra = {}) {
-    return loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/sheet.js', 'js/gd.js', 'js/demonlist.js', 'js/api.js', 'js/ranking-sync.js'], {
+    return loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/sheet.js', 'js/gd.js', 'js/demonlist.js', 'js/api.js', 'js/ranking-sync.js'], {
         localStorage: { gar: JSON.stringify(lists) }, ui: { lang: 'en' }, store: { cur: 'p1' }, cloudUser: null, cloudSession: null,
         renderRankingStatus() {}, ...extra
     });

@@ -18,26 +18,27 @@ function captureView() {
     const active = document.activeElement;
     const focused = active?.closest?.('[popover]') ? overlayOpener(active).selector : controlSelector(active);
     const isLevelList = isListTab(), sameTab = ui.renderedTab == ui.tab;
-    const oldList = sameTab ? qs('#lw') : null, oldPanel = sameTab ? qs('.rcol.has') : null;
+    const oldList = sameTab ? qs(LIST_PANE) : null, oldPanel = sameTab ? qs('.rcol.has') : null;
     // The hidden mobile list reports a scroll position of zero while detail is open.
-    const listScrollTop = oldList?.getClientRects().length ? oldList.scrollTop : sameTab ? ui.listReturnY : 0;
+    const listScrollTop = oldList?.getClientRects().length ? scrollerOf(oldList).scrollTop : sameTab ? ui.listReturnY : 0;
     ui.listReturnY = listScrollTop;
     if (isLevelList && !selectedListLevel()) {
         ui.sel = null;
         ui.edit = 0;
     }
-    const detailScrollTop = oldPanel && oldPanel.dataset.level === String(ui.sel) && !oldPanel.querySelector('#fm') && !ui.edit ? oldPanel.scrollTop : 0;
-    const contentSelector = ui.tab == 'wish' && ui.wl ? '.legacy-surface > .wl' : '.legacy-surface';
-    const contentScroll = ui.renderedTab == ui.tab && (ui.tab == 'stats' || (ui.tab == 'wish' && ui.renderedWishlist == ui.wl))
-        ? qs(contentSelector)?.scrollTop : 0;
+    const detailScrollTop = oldPanel && oldPanel.dataset.level === String(ui.sel) && !oldPanel.querySelector('#fm') && !ui.edit ? scrollerOf(oldPanel).scrollTop : 0;
+    const contentSelector = ui.tab == 'wish' && ui.wl ? '.legacy-surface > .wl' : ui.tab == 'compare' && ui.compareView == 'lists' ? '.compare-list' : ui.tab == 'home' ? '.shell-main' : '.legacy-surface';
+    const sameScreen = { stats: true, home: true, compare: ui.renderedCompareView == ui.compareView, wish: ui.renderedWishlist == ui.wl }[ui.tab];
+    const contentScroll = ui.renderedTab == ui.tab && sameScreen ? scrollerOf(qs(contentSelector))?.scrollTop : 0;
     ui.renderedWishlist = ui.wl;
+    ui.renderedCompareView = ui.compareView;
     const changedMode = isLevelList && ['classic', 'platform'].includes(ui.renderedTab) && ui.renderedTab != ui.tab;
     ui.renderedTab = ui.tab;
     return { focused, listScrollTop, detailScrollTop, contentSelector, contentScroll, changedMode };
 }
 
 function currentScreen() {
-    return !canEdit() && !viewing.identity ? publicViewScreen() : ui.tab == 'wish' ? currentWishlist() ? wishView() : wishlistsIndex() : isListTab() ? `<div class=split><div class=lcol>${lcol()}</div><div class="rcol ${ui.sel != null ? 'has' : ''}" data-level="${escapeHtml(ui.sel)}">${panel()}</div></div>` : ui.tab == 'stats' ? stats() : home();
+    return !canEdit() && !viewing.identity ? publicViewScreen() : ui.tab == 'wish' ? currentWishlist() ? wishView() : wishlistsIndex() : isListTab() ? `<div class=split><div class=lcol>${lcol()}</div><div class="rcol ${ui.sel != null ? 'has' : ''}" data-level="${escapeHtml(ui.sel)}">${panel()}</div></div>` : ui.tab == 'stats' ? stats() : ui.tab == 'compare' ? compareScreen() : home();
 }
 
 function syncDocumentAttributes() {
@@ -47,14 +48,14 @@ function syncDocumentAttributes() {
     document.documentElement.lang = ui.lang;
 }
 
+/** Puts each visible pane back where it was. A pane that scrolls with the page sets the page, so a new screen also starts at the top. */
 function restoreScroll(view) {
     const { listScrollTop, detailScrollTop, contentSelector, contentScroll } = view;
-    if (listScrollTop && qs('#lw'))
-        qs('#lw').scrollTop = listScrollTop;
-    if (detailScrollTop && qs('.rcol.has'))
-        qs('.rcol.has').scrollTop = detailScrollTop;
-    if (contentScroll && qs(contentSelector))
-        qs(contentSelector).scrollTop = contentScroll;
+    const shown = node => node?.getClientRects().length ? node : null;
+    for (const [pane, top] of [[shown(qs(LIST_PANE)), listScrollTop], [shown(qs('.rcol.has')), detailScrollTop], [qs(contentSelector), contentScroll]]) {
+        if (pane)
+            scrollerOf(pane).scrollTop = top || 0;
+    }
 }
 
 /** Preserves list scroll when redrawing the same screen. */
@@ -71,6 +72,8 @@ function render() {
         document.fonts?.ready.then(updatePublicBio);
     }
     restoreScroll(view);
+    finishBackToTop();
+    syncBackToTop();
     refreshScrollFades();
     initSort();
     initWishlistSort();

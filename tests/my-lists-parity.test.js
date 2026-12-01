@@ -15,13 +15,14 @@ function fixture(width = 1366) {
         querySelector: selector => nodes[selector], querySelectorAll: () => []
     };
     const { app, context } = loadScripts([
-        'js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js',
+        'js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js',
         'js/components/duration-input.js', 'js/components/deaths-input.js', 'js/components/search.js',
-        'js/components/levels.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/components/help-tip.js', 'js/events.js'
+        'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/components/help-tip.js', 'js/events.js'
     ], {
         document, innerWidth: width, CSS: { escape: String }, window: { addEventListener() {} },
         localStorage: {}, FormData: class extends URLSearchParams { constructor(form) { super(form.entries); } },
-        sharedShell: screen => screen, askConfirm: async () => true, syncDrawer() {}, initWishlistSort() {},
+        sharedShell: screen => screen, askConfirm: async () => true, syncDrawer() {}, syncBackToTop() {}, finishBackToTop() {}, initWishlistSort() {},
+        getComputedStyle: () => ({ overflowY: 'auto' }),
         matchWithAredl() {}, matchWithDemonlist() {}, closeModal() {}, showToast() {}
     });
     app(`accountRendered = () => {};
@@ -114,7 +115,7 @@ test('a redraw uses refreshed data for the selected ID and clears the panel when
     assert.equal(f.app('ui.sel'), null);
 });
 
-test('filter hint responds to search and tags and stays hidden in bulk-only and public views', () => {
+test('filter hint responds to search, filters and order and stays hidden in bulk-only and public views', () => {
     const f = fixture();
     f.nodes['#lw'] = { innerHTML: '' };
     const hint = f.nodes['#list-reorder-hint'] = { hidden: true };
@@ -122,29 +123,100 @@ test('filter hint responds to search and tags and stays hidden in bulk-only and 
     assert.equal(f.app('ui.q'), 'first');
     assert.equal(f.app('canReorder()'), false);
     assert.equal(hint.hidden, false);
+    let scrolledAway = 0;
+    f.nodes['.lv.sel'] = { scrollIntoView: () => scrolledAway++ };
     f.document.body.oninput({ target: { id: 'q', value: '', dataset: {} } });
+    assert.equal(scrolledAway, 0, 'clearing the search keeps its box in view instead of jumping to the open level');
     f.app('ui.levelSelection = { profile, kind: ui.tab, ids: new Set() }; renderList()');
     assert.equal(f.app('canReorder()'), false);
     assert.equal(hint.hidden, true);
 
     f.document.querySelectorAll = selector => selector.includes('name=tagf') ? [{ value: 'A' }] : [];
-    f.app('ui.levelSelection = null; setListTagFilter()');
+    f.app('ui.levelSelection = null; setListFilters()');
     assert.deepEqual([...f.app('ui.tagFilter')], ['A']);
     assert.equal(hint.hidden, false);
+    f.document.querySelectorAll = () => [];
+    f.app('setListFilters()');
+    assert.equal(hint.hidden, true);
+    f.app('setListSort("name")');
+    assert.equal(f.app('canReorder()'), false);
+    assert.equal(hint.hidden, false);
+    f.app('setListSort("rank")');
+    assert.equal(f.app('canReorder()'), true);
+    assert.equal(hint.hidden, true);
+    f.app('setListSort("diff")');
     f.app('viewing = { identity: {} }; renderList()');
     assert.equal(f.app('canReorder()'), false);
     assert.equal(hint.hidden, true);
 });
 
+/** A phone's list pane: hidden behind the open level when the old screen is captured, shown again in the redrawn one. */
+const phoneList = () => {
+    let shown = false;
+    return { scrollTop: 0, innerHTML: '', getClientRects: () => shown ? [{}] : (shown = true, []) };
+};
+
 test('mobile Escape returns to the same card and remembered list scroll', async () => {
     const f = fixture(390);
-    f.nodes['#lw'] = { scrollTop: 0, getClientRects: () => [], innerHTML: '' };
+    f.nodes['.lcol'] = phoneList();
     f.app('ui.listReturnY = 4100');
     f.keydown('Escape', selector => selector === '.rcol.has' ? {} : null);
     await new Promise(setImmediate);
     assert.equal(f.app('ui.sel'), null);
-    assert.equal(f.nodes['#lw'].scrollTop, 4100);
+    assert.equal(f.nodes['.lcol'].scrollTop, 4100);
     assert.equal(f.focused.at(-1), 'c1');
+});
+
+test('when the page scrolls instead of the panes, opening a level starts at the top and closing it returns to the list position', async () => {
+    const f = fixture(390);
+    const page = f.document.scrollingElement = { scrollTop: 2300 };
+    f.context.getComputedStyle = () => ({ overflowY: 'visible' });
+    f.nodes['.lcol'] = phoneList();
+    f.nodes['.rcol'] = { classList: { toggle() {} }, dataset: {}, innerHTML: '', querySelector: () => null };
+    f.app('ui.sel = null; selectLevel("c2")');
+    assert.equal(f.app('ui.listReturnY'), 2300);
+    assert.equal(page.scrollTop, 0);
+    page.scrollTop = 150;
+    f.keydown('Escape', selector => selector === '.rcol.has' ? {} : null);
+    await new Promise(setImmediate);
+    assert.equal(f.app('ui.sel'), null);
+    assert.equal(page.scrollTop, 2300);
+});
+
+test('when the page scrolls, a redraw of the same screen keeps the page position and a new screen starts at the top', () => {
+    const f = fixture(390);
+    const page = f.document.scrollingElement = { scrollTop: 0 };
+    f.context.getComputedStyle = () => ({ overflowY: 'visible' });
+    f.nodes['.lcol'] = { scrollTop: 0, innerHTML: '', getClientRects: () => [{}] };
+    f.app("ui.sel = null; render()");
+    page.scrollTop = 900;
+    f.app('render()');
+    assert.equal(page.scrollTop, 900);
+    f.app("ui.tab = 'platform'; render()");
+    assert.equal(page.scrollTop, 0);
+});
+
+test('resizing the window, which can change what scrolls, updates the Back to top button', () => {
+    const f = fixture();
+    let updates = 0;
+    f.context.syncBackToTop = () => updates++;
+    f.app('resizeOverlays()');
+    assert.equal(updates, 1);
+});
+
+test('a control that gets focus under the sticky level actions scrolls clear of them, and others stay put', () => {
+    const f = fixture();
+    const bar = { getBoundingClientRect: () => ({ top: 500 }), contains: node => node.inBar };
+    const field = (bottom, inBar = false) => {
+        const node = { inBar, scrolls: [], getBoundingClientRect: () => ({ bottom }), scrollIntoView: options => node.scrolls.push(options) };
+        node.closest = selector => selector == '.rcol, dialog .box' ? { querySelector: () => bar } : null;
+        return node;
+    };
+    const covered = field(540), clear = field(480), action = field(560, true), outside = { closest: () => null };
+    for (const target of [covered, clear, action, outside])
+        f.app('revealFocusUnderActions')({ target });
+    assert.deepEqual(JSON.parse(JSON.stringify(covered.scrolls)), [{ block: 'nearest' }]);
+    assert.deepEqual([clear.scrolls.length, action.scrolls.length], [0, 0]);
 });
 
 test('activating a tag in mobile detail returns to the filtered list and focuses its filter', () => {

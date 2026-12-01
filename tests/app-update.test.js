@@ -11,7 +11,7 @@ function updateFixture() {
         createElement: () => ({ setAttribute(name, value) { this[name] = value; } }),
         addEventListener: (name, handler) => { listeners[name] = handler; }
     };
-    const f = loadScripts(['js/i18n.js', 'js/utils.js', 'js/app-update.js'], {
+    const f = loadScripts(['js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/app-update.js'], {
         ui: { lang: 'en' }, document, navigator: { onLine: true }, cloudUser: null, cloudSync: { pending: 0 },
         location: { reload: () => reloads++ }, levelFormChanged: () => false,
         window: { addEventListener: (name, handler) => { listeners['window:' + name] = handler; } }, setInterval: () => 0

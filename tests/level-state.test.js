@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { emptyDurationFields, loadScripts } from './load-scripts.js';
 
 const createApp = () => {
-    const { app, context } = loadScripts(['js/config.js', 'js/utils.js', 'js/state.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/components/levels.js'], {
+    const { app, context } = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
         localStorage: {},
         FormData: class extends URLSearchParams {
             constructor(form) {
@@ -64,7 +64,7 @@ const durationForm = entries => ({ entries, elements: Object.fromEntries(entries
 const filledEntries = [
     ['name', '  Test level  '], ['kind', 'platform'], ['lid', '123'], ['creator', 'Creator'],
     ['diff', 'Hard'], ['rating', 'epic'], ['attC', '0'], ['attN', '12'], ['date', '2026-10-26'],
-    ['link', 'https://example.com/video'], ['enj', '15'], ['lik', '-12'], ['tN_h', '1'], ['tN_m', '30'], ['tN_s', '5'],
+    ['link', 'https://example.com/video'], ['enj', '15'], ['gameplay', '-12'], ['creativity', '12'], ['song', '0'], ['decoration', '7.34'], ['tN_h', '1'], ['tN_m', '30'], ['tN_s', '5'],
     ['tP_h', ''], ['tP_m', '2'], ['tP_s', ''], ['tPC_h', ''], ['tPC_m', ''], ['tPC_s', '0'], ['notes', '  Keep spacing  '], ['tg', 'First'], ['tg', 'Second'],
     ['dth', '63:6'], ['dth', '100:1'], ['dth', '0:0'], ['as', 'r'], ['ap', '0'], ['pos', '2']
 ];
@@ -74,7 +74,8 @@ test('levelFromForm preserves fields, converts units, clamps ratings and keeps a
     const input = durationForm(structuredClone(filledEntries));
     assert.deepEqual(plain(app('levelFromForm')(input)), {
         name: 'Test level', kind: 'platform', levelId: '123', creator: 'Creator', diff: 'Hard', rating: 'epic',
-        attC: 0, attN: 12, date: '2026-10-26', link: 'https://example.com/video', enj: 10, lik: 0,
+        attC: 0, attN: 12, date: '2026-10-26', link: 'https://example.com/video', enj: 10,
+        gameplay: 0, creativity: 10, song: 0, decoration: 7.3,
         tN: 5405, tP: 120, tPC: 0, notes: '  Keep spacing  ', tags: ['First', 'Second'],
         deaths: { 0: 0, 63: 6, 100: 1 }
     });
@@ -86,7 +87,8 @@ test('levelFromForm keeps empty values null and ignores legacy status fields', (
     const entries = filledEntries.filter(([key]) => !['tg', 'dth', 'pos'].includes(key)).map(([key]) => [key, '']);
     assert.deepEqual(plain(app('levelFromForm')(durationForm(entries))), {
         name: '', kind: '', levelId: null, creator: null, diff: null, rating: null,
-        attC: null, attN: null, date: null, link: null, enj: null, lik: null,
+        attC: null, attN: null, date: null, link: null, enj: null,
+        gameplay: null, creativity: null, song: null, decoration: null,
         tN: null, tP: null, tPC: null, notes: '', tags: [], deaths: {}
     });
     const pending = filledEntries.map(([key, value]) => [key, key == 'as' ? 'p' : value]);
@@ -126,9 +128,10 @@ test('rating formatting uses the interface locale and at most one decimal', () =
 
 test('levelFromForm rounds rating decimals without converting the new scale', () => {
     const { app } = createApp();
-    const result = app('levelFromForm')({ entries: [['name', 'Level'], ['enj', '7.34'], ['lik', '2.56']], elements: emptyDurationFields() });
+    const result = app('levelFromForm')({ entries: [['name', 'Level'], ['enj', '7.34'], ['song', '2.56']], elements: emptyDurationFields() });
     assert.equal(result.enj, 7.3);
-    assert.equal(result.lik, 2.6);
+    assert.equal(result.song, 2.6);
+    assert.equal('lik' in result, false, 'the overall rating is calculated, never read from the form');
 });
 
 test('a legacy profile drops the retired Pre-Extremes tag once and its levels become unplaced with their data intact', () => {

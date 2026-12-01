@@ -7,8 +7,8 @@ function homeApp(options) {
     const root = { innerHTML: '', contains: () => false };
     const document = { body: {}, documentElement: { dataset: {} }, activeElement: null,
         querySelector: selector => selector == '#app' ? root : null, querySelectorAll: () => [], addEventListener() {} };
-    const loaded = loadScripts(['tests/fixtures/demo-profile.js', 'js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js',
-        'js/ranking-sync.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/components/levels.js', 'js/components/timeline.js', 'js/components/rankings.js', 'js/components/compare.js',
+    const loaded = loadScripts(['tests/fixtures/demo-profile.js', 'js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js',
+        'js/ranking-sync.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/timeline.js', 'js/components/rankings.js', 'js/components/compare.js', 'js/components/estimate-place.js', 'js/components/estimate-screen.js', 'js/components/compare-screen.js',
         'js/components/stats.js', 'js/components/wishlists.js', 'js/notifications.js', 'js/components/home.js', 'js/components/shell.js',
         'js/components/account-ui.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/events.js'], {
         document, window: { addEventListener() {} }, localStorage: {},
@@ -126,7 +126,7 @@ test('wishlist preview caps at three, keeps stable status order, escapes names a
     const html = app('homeWishlists()');
     assert.deepEqual([...html.matchAll(/data-act=wopen data-id="([^"]+)"/g)].map(match => match[1]), ['prog', 'prog2', 'todo']);
     assert.match(html, /&lt;In progress&gt;/);
-    assert.match(html, /data-act=tab data-v=wish[^>]*>View all \(4\)/);
+    assert.match(html, /<button class=htext data-act=tab data-v=wish><span class=htext-label>View all \(4\)<\/span><span aria-hidden=true>›<\/span><\/button>/);
     assert.doesNotMatch(html, /data-act=wnew/);
     app('profile.wishlists.pop()');
     assert.doesNotMatch(app('homeWishlists()'), /data-act=wnew/);
@@ -139,8 +139,13 @@ test('View all omits a count when the preview shows every wishlist', () => {
     for (const count of [3, 2, 1, 0]) {
         app(wishlistFixture);
         app(`profile.wishlists = profile.wishlists.slice(0, ${count})`);
-        assert.match(app('homeWishlists()'), /data-act=tab data-v=wish>View all<span/, `${count} wishlists`);
+        assert.match(app('homeWishlists()'), /data-act=tab data-v=wish><span class=htext-label>View all<\/span>/, `${count} wishlists`);
     }
+});
+
+test('the Statistics preview links to the screen with its arrow outside the label', () => {
+    const { app } = homeApp();
+    assert.match(app('homeStats()'), /<button class=htext data-act=tab data-v=stats><span class=htext-label>View full statistics<\/span><span aria-hidden=true>→<\/span><\/button>/);
 });
 
 test('Home navigation distinguishes own lists from public lists', () => {
@@ -193,13 +198,61 @@ test('stats summary and both screens share totals, include recorded zeros and ex
     assert.match(app('homeStats()'), />1500</);
     app('profile = emptyProfile()');
     assert.deepEqual(JSON.parse(JSON.stringify(app('statsSummary()'))), {
-        levelCount: 0, attemptTotal: 0, playSeconds: 0, playHours: 0, average: null, averageSeconds: null
+        levelCount: 0, attemptTotal: 0, playSeconds: 0, playHours: 0, average: null, averageSeconds: null, enjoymentCount: 0, enjoymentAverage: null
     });
+});
+
+test('Home keeps the page position when it is redrawn and starts at the top when opened from another screen', () => {
+    const { app, context, root } = homeApp();
+    const page = context.document.scrollingElement = { scrollTop: 0 }, main = {};
+    context.getComputedStyle = () => ({ overflowY: 'visible' });
+    context.document.querySelector = selector => selector == '#app' ? root : selector == '.shell-main' ? main : null;
+    app("ui.tab = 'home'; render()");
+    page.scrollTop = 700;
+    app('render()');
+    assert.equal(page.scrollTop, 700);
+    app("ui.tab = 'stats'; render(); ui.tab = 'home'; render()");
+    assert.equal(page.scrollTop, 0);
+});
+
+test('a redraw of Compare keeps the place in its own list, which fades at its edges like the other scroll panes', () => {
+    const { app, context, root } = homeApp();
+    const list = { scrollTop: 0 };
+    context.getComputedStyle = () => ({ overflowY: 'auto' });
+    context.document.querySelector = selector => selector == '#app' ? root : selector == '.compare-list' ? list : null;
+    app("ui.tab = 'compare'; render()");
+    list.scrollTop = 700;
+    app('render()');
+    assert.equal(list.scrollTop, 700);
+    app("ui.tab = 'home'; render(); ui.tab = 'compare'; render()");
+    assert.equal(list.scrollTop, 0);
+    list.scrollTop = 700;
+    app("ui.renderedCompareView = 'estimate'; render()");
+    assert.equal(list.scrollTop, 0, 'the other view starts at its top');
+    assert.ok(app('SCROLL_PANES').split(', ').includes('.compare-list'));
+});
+
+test('the page titles of Compare, Statistics and Wishlists use their own navigation icon', () => {
+    const { app } = homeApp();
+    for (const [tab, icon] of [['compare', 'navCompare'], ['stats', 'navStats'], ['wish', 'navWish']])
+        assert.ok(app(`ui.tab = '${tab}'; shellPageTitle()`).includes(app('ICONS')[icon] + app(`t('${tab}')`)), tab);
+});
+
+test('every screen carries one hidden, labelled Back to top button wired to its action', () => {
+    const { app, root } = homeApp();
+    for (const tab of ['home', 'classic', 'wish', 'stats', 'compare']) {
+        app(`ui.tab = '${tab}'; render()`);
+        assert.equal(root.innerHTML.match(/id=back-top/g)?.length, 1, tab);
+        assert.match(root.innerHTML, /<button type=button id=back-top class=back-top data-act=backtop aria-label="Back to top" title="Back to top" hidden><svg/);
+    }
+    app("ui.lang = 'es'; render()");
+    assert.match(root.innerHTML, /aria-label="Volver arriba"/);
+    assert.equal(typeof app('ACTIONS.backtop'), 'function');
 });
 
 test('every screen uses the shared shell, active destination and page actions', () => {
     const { app, root } = homeApp();
-    for (const tab of ['home', 'classic', 'platform', 'wish', 'stats']) {
+    for (const tab of ['home', 'classic', 'platform', 'wish', 'stats', 'compare']) {
         app(`ui.tab = '${tab}'; render()`);
         assert.match(root.innerHTML, /id=shell-sidebar/);
         assert.match(root.innerHTML, /<h1>Personal Progress List<\/h1>/);
@@ -333,7 +386,7 @@ test('guest appearance actions persist independently and update the existing con
     assert.equal(context.document.documentElement.dataset.theme, 'porcelain');
     assert.equal(context.document.documentElement.dataset.bg, 'orbital');
     assert.equal(pressed.celestial, 'false');
-    const reloaded = loadScripts(['js/config.js', 'js/utils.js', 'js/state.js'], { localStorage: context.localStorage });
+    const reloaded = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js'], { localStorage: context.localStorage });
     assert.equal(reloaded.app('ui.theme'), 'porcelain');
     assert.equal(reloaded.app('ui.background'), 'orbital');
 });

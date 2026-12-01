@@ -5,7 +5,12 @@
 /** Short form of document.querySelector. */
 const qs = s => document.querySelector(s);
 
-const SCROLL_PANES = '#lw, .shell-main > .legacy-surface, .legacy-surface > .wl';
+/** The list column, with its controls and cards, scrolls as one pane. */
+const LIST_PANE = '.lcol';
+const SCROLL_PANES = LIST_PANE + ', .shell-main > .legacy-surface, .legacy-surface > .wl, .compare-list';
+
+/** The element that scrolls a pane: the pane itself, or the page on phones and short screens, where panes do not scroll on their own. */
+const scrollerOf = pane => pane && getComputedStyle(pane).overflowY == 'visible' ? document.scrollingElement : pane;
 
 function scrollEdges({ scrollTop, clientHeight, scrollHeight }) {
     const maxScroll = scrollHeight - clientHeight;

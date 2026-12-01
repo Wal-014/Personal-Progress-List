@@ -25,7 +25,8 @@ const invalid = [
     ['levels', 'gdl_position', 0], ['levels', 'gdl_position', 100001],
     ['levels', 'video_url', 'javascript:alert(1)'], ['levels', 'video_url', `https://${'x'.repeat(493)}`],
     ['levels', 'enjoyment', -0.1], ['levels', 'enjoyment', 10.1],
-    ['levels', 'liking', -0.1], ['levels', 'liking', 10.1],
+    ['levels', 'liking', -0.1], ['levels', 'liking', 10.1], ['levels', 'liking', 10.001],
+    ...['gameplay', 'creativity', 'song', 'decoration'].flatMap(part => [['levels', 'rating_' + part, -0.1], ['levels', 'rating_' + part, 10.1]]),
     ['levels', 'deaths', []], ['levels', 'deaths', 1], ['levels', 'deaths', null],
     ['levels', 'deaths', { 101: 1 }], ['levels', 'deaths', { '05': 1 }],
     ['levels', 'deaths', { 5: -1 }], ['levels', 'deaths', { 5: 1.5 }],
@@ -131,6 +132,21 @@ describe('database constraints through the Data API', { skip: !enabled }, () => 
             const synced = pulled.levels.find(entry => entry.id === 'level');
             assert.equal(synced.enjoyment, value);
             assert.equal(synced.liking, value);
+        }
+    });
+
+    test('rating criteria keep one decimal, the overall rating keeps three, and both sync and reach public profiles', async () => {
+        const parts = { rating_gameplay: 8.1, rating_creativity: 8.1, rating_song: 8.1, rating_decoration: 8.2 };
+        const empty = Object.fromEntries(Object.keys(parts).map(part => [part, null]));
+        const read = ['rating_gameplay', 'rating_creativity', 'rating_song', 'rating_decoration', 'liking'];
+        for (const [fields, expected] of [[{ ...parts, liking: 8.125 }, [8.1, 8.1, 8.1, 8.2, 8.125]], [{ ...parts, rating_song: 0, liking: 6.1 }, [8.1, 8.1, 0, 8.2, 6.1]], [{ ...empty, liking: 10 }, [null, null, null, null, 10]]]) {
+            const { version } = ok(await client.from('levels').select('version').eq('id', 'level').single());
+            const pushed = ok(await client.rpc('sync_push', { changes: [{ table: 'levels', key: { id: 'level' }, version, row: { id: 'level', ...fields } }] }));
+            assert.equal(pushed.applied.length, 1, JSON.stringify(pushed));
+            const synced = ok(await client.rpc('sync_pull')).levels.find(entry => entry.id === 'level');
+            assert.deepEqual(read.map(column => synced[column]), expected);
+            const seen = ok(await context.anon.from('levels').select('*').eq('user_id', userId).eq('id', 'level').single());
+            assert.deepEqual(read.map(column => seen[column]), expected);
         }
     });
 

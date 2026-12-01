@@ -21,7 +21,7 @@ function device(server = new FakeSyncServer(), storage = {}) {
         addEventListener(name, handler) { (listeners.window[name] ||= new Set()).add(handler); },
         removeEventListener(name, handler) { listeners.window[name]?.delete(handler); }
     };
-    const env = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/account.js', 'js/cloud-model.js'], {
+    const env = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/account.js', 'js/cloud-model.js'], {
         document, window, localStorage: storage, navigator: { onLine: true }, URL, TypeError, Date: class extends Date { static now() { return now; } },
         setTimeout(work, delay) { timers.set(++timerId, { work, at: now + delay, delay }); return timerId; },
         clearTimeout(id) { timers.delete(id); },
