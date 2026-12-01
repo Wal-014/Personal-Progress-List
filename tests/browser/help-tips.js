@@ -20,10 +20,19 @@ export default async function checkHelpTips(page) {
                 hitWidth: hit.right - hit.left, hitHeight: hit.bottom - hit.top, reached };
         });
     }, scope);
+    const rankGaps = scope => page.evaluate(selector => {
+        return [...document.querySelectorAll(`${selector} .level-ranks .field-head`)].filter(head => head.getClientRects().length).map(head => {
+            const text = document.createRange();
+            text.selectNodeContents(head.querySelector('label'));
+            return head.querySelector('.help-tip').getBoundingClientRect().left - text.getBoundingClientRect().right;
+        });
+    }, scope);
     const verify = async (scope, label) => {
         await page.locator(scope).waitFor();
         const tips = await measure(scope);
         check(tips.length > 5, `${label}: help buttons are missing`);
+        for (const gap of await rankGaps(scope))
+            check(Math.abs(gap - 4) < 1, `${label}: a rank help button is ${gap}px away from its label`);
         for (const tip of tips) {
             check(Math.abs(tip.width - 20) < 0.5 && Math.abs(tip.height - 20) < 0.5 && tip.radius == '50%', `${label} ${tip.id}: ${tip.width}x${tip.height} radius ${tip.radius}`);
             check(tip.hitWidth >= 44 && tip.hitHeight >= 24, `${label} ${tip.id}: the hit area is ${tip.hitWidth}x${tip.hitHeight}`);
