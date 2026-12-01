@@ -69,6 +69,51 @@ for (const [reducedMotion, behavior] of [[false, 'smooth'], [true, 'instant']])
         assert.deepEqual(JSON.parse(JSON.stringify(fixture.focused)), [['search', { preventScroll: true }]]);
     });
 
+for (const layout of ['desktop', 'phone'])
+    test(`a redraw while Back to top scrolls ends at the start, unless it arrived or the user took over (${layout})`, () => {
+        const fixture = createApp();
+        if (layout == 'desktop')
+            desktopPane(fixture);
+        const { app, nodes, window, scrolls } = fixture;
+        const place = value => { (layout == 'desktop' ? nodes['.lcol'] : window)[layout == 'desktop' ? 'scrollTop' : 'scrollY'] = value; };
+        nodes['#back-top'] ??= { hidden: true };
+        place(3000);
+        app('finishBackToTop()');
+        assert.equal(scrolls.length, 0, 'an ordinary redraw scrolls nothing');
+        app('backToTop()');
+        place(2800);
+        app('syncBackToTop(); finishBackToTop()');
+        const instant = { top: 0, behavior: 'instant' };
+        assert.deepEqual(JSON.parse(JSON.stringify(scrolls[1])), layout == 'desktop' ? ['pane', instant] : instant);
+        place(0);
+        app('syncBackToTop()');
+        place(3000);
+        app('finishBackToTop()');
+        assert.equal(scrolls.length, 2, 'nothing to finish once it arrived');
+        app('backToTop(); stopBackToTop(); finishBackToTop()');
+        assert.equal(scrolls.length, 3, 'the user took over');
+    });
+
+test('scrolling with the wheel, pressing a key or touching the screen takes over from Back to top, and a redraw finishes it', () => {
+    const listeners = [], calls = [], root = { contains: () => false };
+    const document = { body: {}, documentElement: { dataset: {} }, addEventListener: (...args) => listeners.push(args), querySelector: selector => selector == '#app' ? root : null, querySelectorAll: () => [] };
+    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/render.js', 'js/components/help-tip.js', 'js/events.js'], {
+        document, localStorage: {}, window: { addEventListener() {} }
+    });
+    for (const name of ['captureView', 'currentScreen', 'sharedShell', 'syncDrawer', 'restoreScroll', 'finishBackToTop', 'syncBackToTop', 'stopBackToTop', 'refreshScrollFades', 'initSort', 'initWishlistSort', 'renderTagSuggestions', 'rememberLevelForm', 'accountRendered'])
+        context[name] = () => (calls.push(name), name == 'captureView' ? {} : '');
+    for (const type of ['wheel', 'pointerdown', 'keydown']) {
+        const before = calls.length;
+        const [, handler, options] = listeners.find(([name, , settings]) => name == type && settings?.capture && settings.passive);
+        handler({});
+        assert.deepEqual(calls.slice(before), ['stopBackToTop'], type);
+        assert.ok(options.passive);
+    }
+    app('render()');
+    const order = ['restoreScroll', 'finishBackToTop', 'syncBackToTop'].map(name => calls.indexOf(name));
+    assert.ok(order.every(index => index > 0) && order[0] < order[1] && order[1] < order[2], `order ${order}`);
+});
+
 test('the Back to top button shows only once the page has scrolled past one screen', () => {
     const { app, nodes, window } = createApp();
     const button = nodes['#back-top'] = { hidden: true };

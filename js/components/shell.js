@@ -106,15 +106,35 @@ function syncBackToTop() {
     if (!button)
         return;
     const pane = scrollingListPane();
-    const hide = pane ? pane.scrollTop < LIST_PANE_BACK_TOP : window.scrollY < innerHeight;
+    const top = pane ? pane.scrollTop : window.scrollY;
+    if (top <= 0)
+        stopBackToTop();
+    const hide = top < (pane ? LIST_PANE_BACK_TOP : innerHeight);
     if (button.hidden != hide)
         button.hidden = hide;
     if (pane && !hide)
         button.style.setProperty('--back-top-inset', innerWidth - pane.getBoundingClientRect().right + 'px');
 }
 
+let returningToTop = false;
+
+/**
+ * A redraw puts the screen back where it was, which cuts a return to the start short, so it ends there at once.
+ * Chromium ignores a second smooth scroll to the same place after the page is rebuilt, so the animation cannot go on.
+ */
+function finishBackToTop() {
+    if (returningToTop)
+        (scrollingListPane() || window).scrollTo({ top: 0, behavior: 'instant' });
+}
+
+/** The return is over: it arrived, or the user took over. */
+function stopBackToTop() {
+    returningToTop = false;
+}
+
 function backToTop() {
     const pane = scrollingListPane();
+    returningToTop = true;
     (pane || window).scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
     (pane ? qs('#q') : qs('#screen-title') || qs('#shell-menu'))?.focus({ preventScroll: true });
 }

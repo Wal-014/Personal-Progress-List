@@ -72,6 +72,7 @@ function render() {
         document.fonts?.ready.then(updatePublicBio);
     }
     restoreScroll(view);
+    finishBackToTop();
     syncBackToTop();
     refreshScrollFades();
     initSort();
