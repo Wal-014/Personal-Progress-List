@@ -77,13 +77,14 @@ for (const [from, to, expected] of [
     });
 
 test('declining the move, or a change of profile or of the level while it is asked, leaves the ranking alone', async () => {
-    for (const confirm of [false, f => f.app("profile = emptyProfile()"), f => f.app("profile.levels = profile.levels.filter(level => level.id != 'c8')"), f => f.app("viewing = { identity: {} }")]) {
+    for (const confirm of [false, f => f.app("profile = emptyProfile()"), f => f.app("profile = JSON.parse(JSON.stringify(profile))"), f => f.app("profile.levels = profile.levels.filter(level => level.id != 'c8')"), f => f.app("viewing = { identity: {} }")]) {
         let f;
         f = screen({ confirm: confirm ? async () => { confirm(f); return true; } : false });
         const original = f.app('profile');
         f.app("ui.estimate = { ...emptyEstimate(), id: 'c8' }");
         await f.submit(2);
         assert.equal(original.order.classic[8], 'c8');
+        assert.equal(f.app('profile.order.classic')[8] ?? 'c8', 'c8');
         assert.equal(f.toasts.length, 0);
         assert.equal(f.app('ui.tab'), 'compare');
     }

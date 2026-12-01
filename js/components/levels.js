@@ -207,7 +207,7 @@ function placeInOrder(level, position) {
     if (position == null)
         return;
     const order = profile.order[level.kind], ids = rankedIds(level.kind);
-    const before = ids[Math.max(1, Math.min(ids.length + 1, position)) - 1];
+    const before = ids[Math.max(1, position) - 1];
     order.splice(before ? order.indexOf(before) : order.length, 0, level.id);
 }
 

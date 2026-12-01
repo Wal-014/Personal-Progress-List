@@ -272,12 +272,15 @@ test('switching the view redraws the screen once and forgets the target slot', (
     assert.equal(f.app('ui.comparison.target'), null);
 });
 
-test('typing a figure updates the results at once', () => {
+test('typing a figure updates the results and the place at once', () => {
     const f = screen();
     f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' })");
     const form = f.form('5000', ['5', '0', '0']);
     f.document.body.oninput({ target: { name: 'attempts', value: '5000', dataset: {}, form } });
     assert.equal(references(f.nodes['#estimate-results'].innerHTML).length, 5);
+    assert.match(f.nodes['#estimate-placing'].innerHTML, /id=estimate-place/);
+    f.document.body.oninput({ target: { name: 'attempts', value: '', dataset: {}, form: f.form('', ['5', '0', '0']) } });
+    assert.equal(f.nodes['#estimate-placing'].innerHTML, '', 'nothing to place without an estimate');
 });
 
 test('a public profile can use the estimator with its own levels', () => {
