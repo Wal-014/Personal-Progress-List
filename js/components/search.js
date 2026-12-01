@@ -17,8 +17,8 @@ function cancelLevelSearchTimer() {
     levelSearchTimer = null;
 }
 
-/** Search box, filters and results panel. Drawing it resets the search for the open form. */
-function levelSearchBox() {
+/** Search box, filters and results panel, with a hint on what picking a result does. Drawing it resets the search for the open form. */
+function levelSearchBox(hint = 'gdHint') {
     cancelLevelSearchTimer();
     levelSearchRun++;
     levelSearch = { ...emptyLevelSearch(), f: { rated: 'all', rates: [], diffs: [] } };
@@ -28,7 +28,7 @@ function levelSearchBox() {
     const diffs = ['NA', ...DIFFICULTIES].map(d => check('gddiff', d, d == 'NA' ? 'unrated' : FACES[DIFFICULTIES.indexOf(d)], d)).join('');
     return `<fieldset class=gds tabindex=-1><legend>${t('gdS')}${helpTip('gdS', t('gdS'))}</legend><label for=gdq>${t('gdQ')}</label><div class=gdq><input id=gdq type=search maxlength=40 autocomplete=off aria-describedby=gdh><button type=button class=blue data-act=gdgo>${t('gdGo')}</button></div>
 <div class=gdf><div class=gdseg role=group aria-label="${t('f_rating')}">${['all', 'rated', 'unrated'].map(opt).join('')}</div><details class=ms name=gdms data-filter=rates hidden><summary>${t('f_rates')} · ${t('f_all')}</summary><div class=msp>${rates}</div></details><details class=ms name=gdms data-filter=diffs><summary>${t('diff')} · ${t('f_all')}</summary><div class=msp>${diffs}</div></details><button type=button class="xs dg gdclr" data-act=gdclear aria-label="${t('gdClear')}" title="${t('gdClear')}" hidden>${ICONS.del}</button>${helpTip('filters', t('filters'))}</div>
-<p id=gdm class=gdm role=status aria-atomic=true></p><div id=gdr class=gdr hidden></div><small id=gdh class=by>${t('gdHint')}</small></fieldset>`;
+<p id=gdm class=gdm role=status aria-atomic=true></p><div id=gdr class=gdr hidden></div><small id=gdh class=by>${t(hint)}</small></fieldset>`;
 }
 
 /** Quietly searches after typing pauses; clearing the box also discards any answer still in flight. */

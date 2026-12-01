@@ -251,6 +251,8 @@ test('the estimator forms never submit, and the screen says the result is a pers
         assert.ok(prevented);
     }
     assert.match(f.app('compareScreen()'), /not an official Geometry Dash difficulty/);
+    assert.match(f.app('compareScreen()'), /<small id=gdh class=by>Type any part of the level name, or its ID\.<\/small>/);
+    assert.match(f.app('levelSearchBox()'), /<small id=gdh class=by>[^<]*Picking a result fills in the level details/);
     assert.match(f.app('compareScreen()'), /data-act=compare-view data-v="lists" aria-pressed=false>Compare levels in my lists<.*data-act=compare-view data-v="estimate" aria-pressed=true>Estimate level difficulty</s);
     f.app("ui.lang = 'es'");
     assert.match(f.app('compareScreen()'), /no una dificultad oficial de Geometry Dash/);

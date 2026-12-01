@@ -86,7 +86,7 @@ function estimateBody() {
 }
 
 function estimateScreen() {
-    return `<div class=estimate><p class="by estimate-note">${t('estNote')} ${helpTip('estimate', t('estimate'))}</p><form id=estimate-search>${levelSearchBox()}<div id=estimate-own class=estimate-own></div></form><div class=estimate-body>${estimateBody()}</div></div>`;
+    return `<div class=estimate><p class="by estimate-note">${t('estNote')} ${helpTip('estimate', t('estimate'))}</p><form id=estimate-search>${levelSearchBox('estSearchHint')}<div id=estimate-own class=estimate-own></div></form><div class=estimate-body>${estimateBody()}</div></div>`;
 }
 
 /** Redraws the target and its results, keeping the search box as it is. */
