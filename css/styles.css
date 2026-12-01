@@ -929,10 +929,6 @@ dialog.modal::backdrop {
   margin-bottom: var(--space-8);
 }
 
-.list-surface .dgrid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-12);
-}
 
 /* Shared list controls and the selected level's detail pane. */
 .mode-switch {
@@ -1067,10 +1063,6 @@ dialog.modal::backdrop {
   mask-image: none;
 }
 
-.list-surface .rcol .hero {
-  height: auto;
-  aspect-ratio: 16 / 9;
-}
 
 .split .lv {
   height: 104px;
@@ -1445,8 +1437,10 @@ dialog.modal::backdrop {
 }
 
 /* ===== Level detail ===== */
+.rcol { container: level-panel / inline-size; }
+
 .box .hero {
-  height: 150px;
+  height: clamp(100px, 30cqi, 120px);
   margin: 0 0 12px;
   border: 3px solid #000;
   border-radius: 10px;
@@ -1454,6 +1448,35 @@ dialog.modal::backdrop {
   /* The small copy is usually cached from the list cards, so it shows while the full image loads and stays if the full image fails. */
   background-image: var(--th), var(--th-small, none);
 }
+
+/* With room for it, the thumbnail moves beside the name and the identity instead of pushing them down. */
+@container level-panel (width >= 28rem) {
+  .level-detail:has(> .hero) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-16);
+  }
+  .level-detail > * { grid-column: 1 / -1; }
+  .level-detail > .hero {
+    grid-area: 1 / 1 / span 2;
+    width: clamp(160px, 34cqi, 208px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    align-self: start;
+    margin: 0;
+  }
+  .level-detail > .hero ~ :is(h2, .level-identity) { grid-column: 2; }
+  .level-detail > .hero ~ .level-identity { align-items: start; }
+}
+
+/* Two columns depend on the panel, not on the window: each needs about 250px to stay readable. */
+@container level-panel (width >= 34rem) {
+  .level-detail > .dgrid:has(> .level-section ~ .level-section) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .level-detail .level-section.wide, .level-detail .level-section:nth-child(odd of :not(.wide)):nth-last-child(1 of :not(.wide)) { grid-column: 1 / -1; }
+}
+.level-section:not([open]) { align-self: start; }
+.level-detail .level-section .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(6.5rem, 30%)), 1fr)); }
 
 .level-section .level-link { color: var(--a); }
 .level-section > .level-notes { white-space: pre-wrap; }
@@ -1466,12 +1489,12 @@ dialog.modal::backdrop {
 
 .dgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 0 12px;
-  margin-top: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  margin-top: var(--space-12);
 }
 
-.level-identity, .level-identity dl, .detail-ranks {
+.level-identity, .level-identity dl {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-12) var(--space-16);
@@ -1481,8 +1504,14 @@ dialog.modal::backdrop {
 .level-identity dl { flex: 1; margin: 0; }
 .level-identity dt, .detail-ranks dt { color: var(--color-text-muted); font: 600 .8125rem/1.4 var(--font-ui); }
 .level-identity dd, .detail-ranks dd { margin: 0; color: var(--color-text); font: 600 1rem/1.4 var(--font-ui); }
-.detail-ranks { margin: var(--space-12) 0; gap: var(--space-8); }
+.detail-ranks {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--space-12) 0;
+  gap: var(--space-8);
+}
 .detail-ranks > div {
+  flex: 1 1 auto;
   min-width: 6rem;
   padding: var(--space-8) var(--space-12);
   border-inline-start: 3px solid var(--color-accent);
@@ -1592,15 +1621,19 @@ dialog.modal::backdrop {
 .yt {
   position: relative;
   display: block;
+  max-width: 18rem;
   margin-top: 10px;
   overflow: hidden;
   border: 3px solid #000;
   border-radius: 10px;
 }
 
+/* YouTube's preview is 4:3 with black bars; cropping it to the video's own 16:9 leaves them out. */
 .yt img {
   display: block;
   width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
 }
 
 .yt span {
@@ -1611,8 +1644,8 @@ dialog.modal::backdrop {
 }
 
 .yt .i {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
 }
 
 @media (max-width: 560px) {
@@ -5406,11 +5439,11 @@ input[type=checkbox]:checked::after {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 34%)), 1fr));
   gap: var(--space-12);
 }
-.rating-detail:has(dl) { grid-column: 1 / -1; }
+.grid:has(> .rating-detail dl) > .st { grid-column: 1 / -1; }
 .rating-detail > .rating-state { margin-top: var(--space-4); text-transform: none; }
 .rating-detail dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
   gap: var(--space-4) var(--space-12);
   margin: var(--space-8) 0 0;
 }

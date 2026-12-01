@@ -11,7 +11,8 @@ function demoProfile() {
 /** Run on the app; it stores the demo fixture as the local profile, since first visits start empty. */
 export default async function checkLevelActionBar(page) {
     const check = (condition, message) => { if (!condition) throw new Error(message); };
-    await page.evaluate(data => { localStorage.gdp = JSON.stringify({ cur: 'p1', profs: { p1: { name: 'Demo', data } } }); }, demoProfile());
+    // Long notes make every panel scroll.
+    await page.evaluate(data => { data.levels.forEach(level => { level.notes = 'A note. '.repeat(250); }); localStorage.gdp = JSON.stringify({ cur: 'p1', profs: { p1: { name: 'Demo', data } } }); }, demoProfile());
 
     const checkPanel = async (selector, actions, label) => {
         const pane = page.locator(selector);
