@@ -6,7 +6,7 @@ const createApp = ({ reducedMotion = false } = {}) => {
     const nodes = {}, scrolls = [], focused = [];
     const document = { body: {}, addEventListener() {}, querySelector: selector => nodes[selector] ?? null, querySelectorAll: () => [] };
     const window = { scrollY: 0, addEventListener() {}, scrollTo: options => scrolls.push(options) };
-    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/shell.js'], {
+    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/components/shell.js'], {
         document, window, innerHeight: 800, localStorage: {}, matchMedia: () => ({ matches: reducedMotion })
     });
     const control = name => ({ focus: options => focused.push([name, options]) });

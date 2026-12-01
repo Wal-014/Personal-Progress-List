@@ -3,10 +3,9 @@
  */
 
 /** Enjoyment or appeal meter on a scale from 0 to 10. */
-function meter(v, lab = '') {
-    const hd = b => `<div class=mh>${lab ? `<span>${lab}</span>` : ''}${b}</div>`;
+function meter(v, format = formatRating) {
     const p = v * 10;
-    return hd(`<b>${escapeHtml(formatRating(v))}</b>`) + `<div class="meter ${v >= 8 ? 'g' : ''}" data-pct="${escapeHtml(p)}"><i></i></div>`;
+    return `<div class=mh><b>${escapeHtml(format(v))}</b></div>` + `<div class="meter ${v >= 8 ? 'g' : ''}" data-pct="${escapeHtml(p)}"><i></i></div>`;
 }
 
 /** Escapes the detail tag and preserves literal "$" patterns in its accessible label. */
@@ -137,7 +136,7 @@ function detail(level) {
     const sections = [
         section('s3', grid(statCell('attN', values.attN) + statCell('attC', values.attC) + statCell('best', percentages.length ? `${bestPercent}% ×${deaths[bestPercent]}` : null) + statCell('tN', formatDuration(values.tN)) + statCell('tP', formatDuration(values.tP)) + statCell('tPC', formatDuration(values.tPC))) + grid(statCell('attT', totalAttempts(values), 'big') + statCell('tT', formatDuration(totalSeconds(values)), 'big'))),
         section('s4', grid(statCell('date', recorded(level.date) ? formatDate(level.date) : null)) + (videoId ? `<a class=yt target=_blank rel=noopener href="${escapeHtml(link)}"><img src="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt=""><span>${ICONS.actionPlay}</span></a>` : link ? `<p><a class=level-link target=_blank rel=noopener href="${escapeHtml(link)}">${ICONS.actionPlay} ${t('link')}</a></p>` : '')),
-        section('s5', grid(['enj', 'lik'].map(key => recorded(level[key]) ? `<div class=st><small>${t(key)}</small>${meter(level[key])}</div>` : '').join(''))),
+        section('s5', grid((recorded(level.enj) ? `<div class=st><small>${t('enj')}</small>${meter(level.enj)}</div>` : '') + ratingDetail(level))),
         section('sh', `${(level.tags || []).map(tagFilterChip).join('')}${recorded(level.notes) ? `<p class=level-notes>${escapeHtml(level.notes)}</p>` : ''}`),
         section('dh', histogram)
     ].join('');
@@ -172,7 +171,7 @@ function renderTagSuggestions() {
 }
 
 /** Level fields whose meaning is not obvious from their label. */
-const FIELD_HELP = new Set(['pos', 'ap', 'gdl', 'nlw', 'attN', 'attC', 'enj', 'lik', 'tags', 'notes']);
+const FIELD_HELP = new Set(['pos', 'ap', 'gdl', 'nlw', 'attN', 'attC', 'enj', 'tags', 'notes']);
 
 /** A field label, followed by its ? explanation when the field has one. */
 function fieldLabel(key, label, forId = 'fm-' + key) {
@@ -218,20 +217,18 @@ ${section('s1', levelFields(levelData, true))}
 ${section('s2', formField('pos', rankPosition, 'number', `min=1 max=${maximum} step=1 aria-describedby=fm-pos-hint`, rankPositionHint(maximum)) + ranks)}
 ${section('s3', `<div class=level-attempts>${attempts}</div><div class=level-times>${times}</div>${totals}`)}
 ${section('s4', formField('date', levelData.date, 'date') + formField('link', levelData.link))}
-<fieldset>${legend('s5')}<div class=grid>${formField('enj', levelData.enj, 'number', 'min=0 max=10 step=0.1 inputmode=decimal')}${formField('lik', levelData.lik, 'number', 'min=0 max=10 step=0.1 inputmode=decimal')}</div>${fieldLabel('tags', t('tags'), 'tgq')}<input id=tgq placeholder="${t('tgs')}" autocomplete=off maxlength=${TAG_NAME_LIMIT}><div id=tgr class=tgr></div><div id=tgs>${(levelData.tags || []).map(tagChip).join('')}</div></fieldset>
+<fieldset>${legend('s5')}<div class=grid>${formField('enj', levelData.enj, 'number', 'min=0 max=10 step=0.1 inputmode=decimal')}${ratingInput(levelData)}</div>${fieldLabel('tags', t('tags'), 'tgq')}<input id=tgq placeholder="${t('tgs')}" autocomplete=off maxlength=${TAG_NAME_LIMIT}><div id=tgr class=tgr></div><div id=tgs>${(levelData.tags || []).map(tagChip).join('')}</div></fieldset>
 <fieldset>${legend('s6')}${fieldLabel('notes', t('notes'))}<textarea id=fm-notes name=notes rows=3 maxlength=${NOTES_LIMIT} aria-describedby=fm-notes-hint>${escapeHtml(levelData.notes)}</textarea><small id=fm-notes-hint class=by>${t('notesLimit').replace('{n}', NOTES_LIMIT.toLocaleString(ui.lang))}</small>${deathsInput(levelData.deaths)}</fieldset>
 <div class="dgb level-action-bar">${level ? `<button type=button class=dg data-act=del data-id="${escapeHtml(level.id)}">${t('del')}</button>` : ''} <button type=button data-act=${level ? 'lvclose' : 'close'}>${t('close')}</button> <button type=submit class=pri>${t('save')}</button></div></form></div>`;
 }
 
 function levelFromForm(form) {
-    const data = new FormData(form), fields = Object.fromEntries(data), number = key => fields[key] === '' ? null : +fields[key], clamp = key => {
-        const value = number(key);
-        return value == null ? value : Math.round(Math.max(0, Math.min(10, value)) * 10) / 10;
-    };
+    const data = new FormData(form), fields = Object.fromEntries(data), number = key => fields[key] === '' ? null : +fields[key];
     return {
         name: fields.name.trim(), kind: fields.kind, levelId: fields.lid || null, creator: fields.creator || null,
         diff: fields.diff || null, rating: fields.rating || null, attC: number('attC'), attN: number('attN'),
-        date: fields.date || null, link: fields.link || null, enj: clamp('enj'), lik: clamp('lik'),
+        date: fields.date || null, link: fields.link || null, enj: ratingScore(fields.enj),
+        ...Object.fromEntries(RATING_PARTS.map(part => [part, ratingScore(fields[part])])),
         tN: readDuration(form, 'tN'), tP: readDuration(form, 'tP'), tPC: readDuration(form, 'tPC'),
         notes: fields.notes, tags: data.getAll('tg'), deaths: deathsFromValues(data.getAll('dth'))
     };

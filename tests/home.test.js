@@ -7,8 +7,8 @@ function homeApp(options) {
     const root = { innerHTML: '', contains: () => false };
     const document = { body: {}, documentElement: { dataset: {} }, activeElement: null,
         querySelector: selector => selector == '#app' ? root : null, querySelectorAll: () => [], addEventListener() {} };
-    const loaded = loadScripts(['tests/fixtures/demo-profile.js', 'js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js',
-        'js/ranking-sync.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/levels.js', 'js/components/timeline.js', 'js/components/rankings.js', 'js/components/compare.js',
+    const loaded = loadScripts(['tests/fixtures/demo-profile.js', 'js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js',
+        'js/ranking-sync.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/timeline.js', 'js/components/rankings.js', 'js/components/compare.js',
         'js/components/stats.js', 'js/components/wishlists.js', 'js/notifications.js', 'js/components/home.js', 'js/components/shell.js',
         'js/components/account-ui.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/events.js'], {
         document, window: { addEventListener() {} }, localStorage: {},
@@ -363,7 +363,7 @@ test('guest appearance actions persist independently and update the existing con
     assert.equal(context.document.documentElement.dataset.theme, 'porcelain');
     assert.equal(context.document.documentElement.dataset.bg, 'orbital');
     assert.equal(pressed.celestial, 'false');
-    const reloaded = loadScripts(['js/config.js', 'js/utils.js', 'js/state.js'], { localStorage: context.localStorage });
+    const reloaded = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js'], { localStorage: context.localStorage });
     assert.equal(reloaded.app('ui.theme'), 'porcelain');
     assert.equal(reloaded.app('ui.background'), 'orbital');
 });

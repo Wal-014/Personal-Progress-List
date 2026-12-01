@@ -49,7 +49,7 @@ function searchForm() {
         }[selector];
     }, querySelectorAll: () => [], addEventListener() {} };
     input.focus = () => { document.activeElement = input; };
-    const scripts = loadScripts(['js/config.js', 'js/utils.js', 'js/state.js', 'js/i18n.js', 'js/demonlist.js', 'js/api.js', 'js/sheet.js', 'js/relay.js', 'js/gd.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/components/search.js'], {
+    const scripts = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/i18n.js', 'js/demonlist.js', 'js/api.js', 'js/sheet.js', 'js/relay.js', 'js/gd.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/components/search.js'], {
         document, localStorage: {}, AbortSignal, URLSearchParams, Date: { now: () => now }, window: { addEventListener() {} },
         setTimeout(callback, delay) { timers.set(++timerId, { at: now + delay, callback }); return timerId; },
         clearTimeout(id) { timers.delete(id); },
@@ -357,7 +357,7 @@ test('picking a result drops the next page already in flight', async () => {
 
 test('picking a result fills the level fields and preserves typed values', async () => {
     const form = searchForm();
-    form.load(['js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/levels.js']);
+    form.load(['js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js']);
     form.app(`ui.lang = 'en'; profile = emptyProfile();
         aredlCache = [{ k: 'd', i: 1, n: 'Honeycomb', p: 12 }];
         demonlistCache = [[1, 34]]`);

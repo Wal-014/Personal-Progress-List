@@ -17,7 +17,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 function fixture(extra = {}) {
     let now = NOW, saves = 0, renders = 0;
     const requests = [], changes = {}, nodes = {}, docEvents = [], winEvents = [], intervals = [];
-    const f = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/sheet.js', 'js/demonlist.js', 'js/api.js'], {
+    const f = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/sheet.js', 'js/demonlist.js', 'js/api.js'], {
         localStorage: {}, profile: { levels: structuredClone([classic, platform]), wishlists: [] }, store: { cur: 'p1' },
         cloudUser: null, cloudSession: null, ui: { lang: 'en', theme: 'nebula', background: 'grid' },
         save() { saves++; }, render() { renders++; }, fillRatings: async () => {}, navigator: { onLine: true },

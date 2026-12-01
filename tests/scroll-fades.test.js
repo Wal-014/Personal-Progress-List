@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
 test('scroll edges allow a pixel of rounding at either end and disappear without overflow', () => {
-    const { app } = loadScripts(['js/utils.js']);
+    const { app } = loadScripts(['js/utils.js', 'js/level-rating.js']);
     assert.equal(typeof app('globalThis.scrollEdges'), 'function');
     const scrollEdges = app('scrollEdges');
     for (const [scrollTop, scrollHeight, top, bottom] of [
@@ -32,7 +32,7 @@ test('panes apply and clear fades after redraw, scrolling and content resize', (
         querySelectorAll: () => panes
     };
     let buttonChecks = 0;
-    const { app } = loadScripts(['js/utils.js', 'js/components/help-tip.js', 'js/events.js'], {
+    const { app } = loadScripts(['js/utils.js', 'js/level-rating.js', 'js/components/help-tip.js', 'js/events.js'], {
         document, window: { addEventListener() {} }, syncBackToTop: () => buttonChecks++,
         ResizeObserver: class {
             constructor(handler) { resize = handler; }
