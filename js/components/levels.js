@@ -82,6 +82,9 @@ function card(l, i, n, reorderable) {
 /** Ids of the ranked levels of a list, in order: ids of deleted levels or of the other mode have no rank. */
 const rankedIds = kind => profile.order[kind].filter(id => findLevel(id)?.kind === kind);
 
+/** The personal rank of each placed level of a list, by its id. */
+const personalRanks = kind => new Map(rankedIds(kind).map((id, index) => [id, index + 1]));
+
 /** Only the full list in ranking order can be reordered: a filtered or re-sorted one does not show the saved order. */
 function canReorder() {
     return canEdit() && !currentLevelSelection() && !listFiltersActive();

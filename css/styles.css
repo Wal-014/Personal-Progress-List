@@ -2309,7 +2309,7 @@ legend:has(> .help-tip) {
   margin-bottom: 14px;
 }
 
-.ranking-layout, .ranking-list {
+.ranking-list {
   min-width: 0;
 }
 
@@ -2444,25 +2444,77 @@ legend:has(> .help-tip) {
 }
 
 .compare-panel {
+  container: compare-panel / inline-size;
+  position: relative;
+  z-index: 5;
   min-width: 0;
-  padding: 12px;
-  margin-bottom: 14px;
+  padding: var(--space-12);
   background: rgba(0, 0, 0, .3);
   border: 2px solid #000;
   border-radius: 8px;
 }
 
-.compare-heading {
+.compare-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--space-12);
 }
 
-.compare-heading h3 {
-  margin: 0;
-  font-size: 19px;
+/* The bar and the comparison stay while the levels scroll under them. */
+.legacy-surface > .compare-screen { height: 100%; }
+.compare-lists {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  height: 100%;
+}
+.compare-list {
+  min-height: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.compare-list:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+
+.compare-body {
+  display: grid;
+  gap: var(--space-12);
+}
+.compare-body > p { margin: 0; }
+@container compare-panel (width >= 44rem) {
+  .compare-body:has(.compare-results) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+/* The difficulty is also written out; on the narrowest panels its face would only push the text into more lines. */
+@container compare-panel (width < 22rem) {
+  .compare-difficulty .face { display: none; }
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .compare-lists { display: block; height: auto; }
+  .compare-bar { margin-block-end: var(--space-12); }
+  .compare-list { overflow: visible; }
+  .compare-panel {
+    position: sticky;
+    top: 0;
+    margin-block-end: var(--space-12);
+    padding: var(--space-8);
+  }
+  /* The comparison pinned over the page gives the levels at least half of the screen. */
+  .compare-body { gap: var(--space-4); }
+  .compare-panel .compare-slot { padding: 2px 6px; }
+  .compare-panel .compare-slot label { margin-bottom: 2px; font-size: .8125rem; }
+  .compare-panel .compare-selection { margin-top: 2px; }
+  .compare-panel .compare-selection .nm { font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .compare-panel .compare-selection .by { font-size: .6875rem; }
+  .compare-panel .compare-numbers, .compare-panel .compare-difficulty { font-size: .75rem; line-height: 1.25; }
+  .compare-panel .compare-row + .compare-row { margin-top: var(--space-4); }
+  .compare-panel .compare-difficulty { margin-top: var(--space-4); }
+  .compare-panel .compare-difficulty .face { width: 24px; height: 24px; }
+  .compare-panel .compare-track { height: 6px; }
+  .compare-panel .compare-results { padding: var(--space-4) var(--space-8); }
 }
 
 .compare-slots {
@@ -2484,7 +2536,7 @@ legend:has(> .help-tip) {
   border-color: var(--slot-color);
 }
 
-/* The slot whose search was focused last receives the next ranking-card click. */
+/* The slot whose search was focused last receives the next level-card click. */
 .compare-slot {
   padding: 6px;
   border: 1px solid transparent;
@@ -2510,9 +2562,6 @@ legend:has(> .help-tip) {
   display: inline-block;
 }
 
-.compare-help {
-  margin: 0 0 10px;
-}
 
 .compare-empty {
   margin: 0;
@@ -2533,8 +2582,8 @@ legend:has(> .help-tip) {
   height: 38px;
 }
 
-.compare-row {
-  padding-top: 14px;
+.compare-row + .compare-row {
+  margin-top: var(--space-8);
 }
 
 .compare-numbers, .compare-difficulty {
@@ -2552,8 +2601,8 @@ legend:has(> .help-tip) {
 }
 
 .compare-gap {
-  display: block;
-  margin-top: 3px;
+  display: inline-block;
+  margin-inline-start: var(--space-4);
   color: var(--meta);
 }
 
@@ -2561,7 +2610,7 @@ legend:has(> .help-tip) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .compare-track {
@@ -2581,14 +2630,20 @@ legend:has(> .help-tip) {
 }
 
 .compare-difficulty {
-  margin-top: 14px;
+  margin-top: var(--space-8);
+}
+
+.compare-difficulty > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
 }
 
 .compare-difficulty .face {
-  display: block;
-  width: 44px;
-  height: 44px;
-  margin: auto;
+  flex: none;
+  width: 32px;
+  height: 32px;
 }
 
 @media (max-width: 599px) {
@@ -4986,8 +5041,7 @@ input[type=checkbox]:checked::after {
   :is(#app, dialog.modal) textarea, #app :is(.page-title, .list-selection, .wa) button,
   :is(#app, dialog.modal) :is(.dgb, .num) button,
   :is(#app, dialog.modal) [data-act=gdgo], :is(#app, dialog.modal) button.dg,
-  :is(#app, dialog.modal) :is([data-act=dthremove], [data-act=dthadd]), :is(#app, dialog.modal) [data-act=localdelete],
-  #app [data-act=compare-toggle] {
+  :is(#app, dialog.modal) :is([data-act=dthremove], [data-act=dthadd]), :is(#app, dialog.modal) [data-act=localdelete] {
     --rim-paint: linear-gradient(var(--rim-angle, 125deg), var(--metal-edge) 3%, var(--metal-glint) 13%,
       var(--metal-edge) 27%, var(--metal-shade) 46%, var(--metal-glint) 55%,
       var(--metal-edge) 74%, var(--metal-glint) 93%);
@@ -5020,7 +5074,7 @@ input[type=checkbox]:checked::after {
   :where([data-theme=porcelain]) :is(#app, dialog.modal) :is(.dgb, .num) button,
   :where([data-theme=porcelain]) :is(#app, dialog.modal) [data-act=gdgo], :where([data-theme=porcelain]) :is(#app, dialog.modal) button.dg,
   :where([data-theme=porcelain]) :is(#app, dialog.modal) :is([data-act=dthremove], [data-act=dthadd]),
-  :where([data-theme=porcelain]) :is(#app, dialog.modal) [data-act=localdelete], :where([data-theme=porcelain]) #app [data-act=compare-toggle] {
+  :where([data-theme=porcelain]) :is(#app, dialog.modal) [data-act=localdelete] {
     --rim-paint: linear-gradient(calc(var(--rim-angle, 125deg) + 20deg), var(--metal-glint), var(--metal-edge) 42%, var(--metal-shade) 92%);
     --rim-top: color-mix(in srgb, var(--rim-lift-ink, var(--color-text)) var(--rim-lift, 0%), var(--rim-fill, var(--satin-light)));
     --rim-bottom: color-mix(in srgb, var(--rim-lift-ink, var(--color-text)) var(--rim-lift, 0%), var(--rim-fill, var(--satin-base)));
@@ -5465,7 +5519,7 @@ input[type=checkbox]:checked::after {
 }
 
 @media (forced-colors: none) {
-  :root .num button, :root [data-act=dthadd], :root [data-act=gdgo], :root .dgb [data-act=edit], :root [data-act=compare-toggle] {
+  :root .num button, :root [data-act=dthadd], :root [data-act=gdgo], :root .dgb [data-act=edit] {
     --rim-fill: var(--color-accent);
     color: var(--color-bg);
   }
@@ -5511,7 +5565,7 @@ input[type=checkbox]:checked::after {
 .legacy-surface .hb i { border-radius: inherit; background: linear-gradient(90deg, var(--color-accent), var(--color-secondary-light)); }
 .legacy-surface .well.d .hb i { background: linear-gradient(90deg, var(--color-secondary-light), var(--color-accent)); }
 
-.ranking-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
+.ranking-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 16px; }
 .ranking-controls .gdseg, .ranking-controls .ranking-order {
   grid-column: 1;
   display: flex;
@@ -5528,9 +5582,8 @@ input[type=checkbox]:checked::after {
   font: 600 .875rem/1.35 var(--font-ui);
   color: var(--color-text-muted);
 }
-.legacy-surface .ranking-controls button[data-act=compare-toggle] { color: var(--color-bg); }
 .compare-selection .stat-identity .nm { white-space: normal; overflow-wrap: anywhere; }
-.ranking-controls [data-act=compare-toggle] { grid-column: 2; grid-row: 1 / 4; align-self: start; min-height: 42px; padding-inline: 16px; }
+
 .compare-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .compare-slot, .compare-picker { min-width: 0; }
 .compare-picker { position: relative; }
@@ -5550,13 +5603,12 @@ input[type=checkbox]:checked::after {
 }
 .compare-panel .compare-options button { text-align: start; justify-content: flex-start; overflow-wrap: anywhere; background: transparent; border: 0; }
 .compare-panel .compare-options button:focus-visible { background: var(--color-surface-elevated); }
-.compare-results { margin-top: 12px; padding: 12px; background: var(--color-surface); border-radius: var(--radius-card); }
+.compare-results { padding: var(--space-8) var(--space-12); background: var(--color-surface); border-radius: var(--radius-card); }
 .compare-numbers { font: 500 .875rem/1.4 var(--font-ui); }
 .compare-value { font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .ranking-controls { grid-template-columns: 1fr; }
   .ranking-controls .gdseg, .ranking-controls .ranking-order { padding-inline-start: 5rem; }
-  .ranking-controls [data-act=compare-toggle] { grid-column: 1; grid-row: auto; justify-self: start; }
   .compare-selection { grid-template-columns: minmax(0, 1fr) auto; }
   .compare-selection .face { display: none; }
 }
@@ -5850,7 +5902,7 @@ body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none
   --rim-lift: 0%;
 }
 
-:is(button.pri, button.go, .lh .list-add, .num button, [data-act=gdgo], .dgb [data-act=edit], [data-act=compare-toggle]) {
+:is(button.pri, button.go, .lh .list-add, .num button, [data-act=gdgo], .dgb [data-act=edit]) {
   --rim-lift-ink: white;
 }
 

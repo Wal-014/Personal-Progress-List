@@ -27,8 +27,8 @@ function captureView() {
         ui.edit = 0;
     }
     const detailScrollTop = oldPanel && oldPanel.dataset.level === String(ui.sel) && !oldPanel.querySelector('#fm') && !ui.edit ? scrollerOf(oldPanel).scrollTop : 0;
-    const contentSelector = ui.tab == 'wish' && ui.wl ? '.legacy-surface > .wl' : ui.tab == 'home' ? '.shell-main' : '.legacy-surface';
-    const contentScroll = ui.renderedTab == ui.tab && (['stats', 'home'].includes(ui.tab) || (ui.tab == 'wish' && ui.renderedWishlist == ui.wl))
+    const contentSelector = ui.tab == 'wish' && ui.wl ? '.legacy-surface > .wl' : { home: '.shell-main', compare: '.compare-list' }[ui.tab] || '.legacy-surface';
+    const contentScroll = ui.renderedTab == ui.tab && (['stats', 'home', 'compare'].includes(ui.tab) || (ui.tab == 'wish' && ui.renderedWishlist == ui.wl))
         ? scrollerOf(qs(contentSelector))?.scrollTop : 0;
     ui.renderedWishlist = ui.wl;
     const changedMode = isLevelList && ['classic', 'platform'].includes(ui.renderedTab) && ui.renderedTab != ui.tab;
@@ -37,7 +37,7 @@ function captureView() {
 }
 
 function currentScreen() {
-    return !canEdit() && !viewing.identity ? publicViewScreen() : ui.tab == 'wish' ? currentWishlist() ? wishView() : wishlistsIndex() : isListTab() ? `<div class=split><div class=lcol>${lcol()}</div><div class="rcol ${ui.sel != null ? 'has' : ''}" data-level="${escapeHtml(ui.sel)}">${panel()}</div></div>` : ui.tab == 'stats' ? stats() : home();
+    return !canEdit() && !viewing.identity ? publicViewScreen() : ui.tab == 'wish' ? currentWishlist() ? wishView() : wishlistsIndex() : isListTab() ? `<div class=split><div class=lcol>${lcol()}</div><div class="rcol ${ui.sel != null ? 'has' : ''}" data-level="${escapeHtml(ui.sel)}">${panel()}</div></div>` : ui.tab == 'stats' ? stats() : ui.tab == 'compare' ? compareScreen() : home();
 }
 
 function syncDocumentAttributes() {

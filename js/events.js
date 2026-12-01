@@ -123,6 +123,7 @@ const ACTIONS = {
         ui.wl = null;
         ui.sel = null;
         ui.edit = 0;
+        ui.comparison.target = null;
         render();
         if (a.closest?.('.mode-switch'))
             qs('#q')?.focus({ preventScroll: true });
@@ -178,8 +179,7 @@ const ACTIONS = {
     'ranking-metric': a => setRankingMetric(a.dataset.v),
     'ranking-order': () => setRankingOrder(),
     'ranking-all': () => setRankingAll(),
-    'compare-toggle': () => toggleComparison(),
-    'compare-close': () => closeComparison(),
+    'compare-kind': a => setComparisonKind(a.dataset.v),
     'compare-pick': (a, id) => pickComparisonLevel(id),
     'compare-option': (button, id) => {
         selectComparisonSlot(+button.dataset.v, id);

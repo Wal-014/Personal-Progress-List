@@ -7,7 +7,7 @@ const qs = s => document.querySelector(s);
 
 /** The list column, with its controls and cards, scrolls as one pane. */
 const LIST_PANE = '.lcol';
-const SCROLL_PANES = LIST_PANE + ', .shell-main > .legacy-surface, .legacy-surface > .wl';
+const SCROLL_PANES = LIST_PANE + ', .shell-main > .legacy-surface, .legacy-surface > .wl, .compare-list';
 
 /** The element that scrolls a pane: the pane itself, or the page on phones and short screens, where panes do not scroll on their own. */
 const scrollerOf = pane => pane && getComputedStyle(pane).overflowY == 'visible' ? document.scrollingElement : pane;

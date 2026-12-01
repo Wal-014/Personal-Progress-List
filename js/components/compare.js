@@ -1,23 +1,20 @@
-/** Same-mode comparison selection, calculations and panel. */
-const comparisonLevels = () => ui.comparison.slots.map(id => rankingModeLevels().find(level => level.id == id) || null);
+/** Same-mode comparison: the levels of both slots, their search, the metrics and the cards that fill them. */
+
+/** Levels of the mode being compared. */
+const comparisonModeLevels = () => profile.levels.filter(level => level.kind == ui.comparison.kind);
+const comparisonLevels = () => ui.comparison.slots.map(id => comparisonModeLevels().find(level => level.id == id) || null);
 const comparisonOption = level => level.name + (level.levelId != null ? ` · ID ${level.levelId}` : '');
 
-function toggleComparison() {
-    ui.comparison.open = !ui.comparison.open;
-    ui.comparison.target = null;
-    renderRankings();
+/** A comparison is always between levels of one mode, so changing the mode empties both slots. */
+function setComparisonKind(kind) {
+    if (kind != ui.comparison.kind)
+        ui.comparison = { kind, slots: [null, null], target: null, queries: ['', ''] };
+    renderStatsWell('.compare-lists', comparisonHtml);
 }
 
-function closeComparison() {
-    ui.comparison.open = false;
-    ui.comparison.target = null;
-    renderRankings();
-    qs('[data-act=compare-toggle]')?.focus({ preventScroll: true });
-}
-
-/** A ranking card toggles off when already chosen; otherwise it fills the slot whose search was last focused, or the first empty one, or Level 2. */
+/** A level card toggles off when already chosen; otherwise it fills the slot whose search was last focused, or the first empty one, or Level 2. */
 function pickComparisonLevel(id) {
-    if (!rankingModeLevels().some(level => level.id == id))
+    if (!comparisonModeLevels().some(level => level.id == id))
         return;
     const slots = comparisonLevels().map(level => level?.id ?? null);
     const chosenIndex = slots.indexOf(id);
@@ -26,7 +23,7 @@ function pickComparisonLevel(id) {
     else
         slots[ui.comparison.target ?? (slots[0] == null ? 0 : 1)] = id;
     ui.comparison.slots = slots;
-    renderRankings();
+    renderComparison();
 }
 
 /** Focusing a slot's search makes it the destination of the next card click. The panel is not redrawn, so typed text and focus stay. */
@@ -35,8 +32,10 @@ function setComparisonTarget(slotIndex) {
     document.querySelectorAll('.compare-slot').forEach((slot, index) => slot.classList.toggle('is-target', index == slotIndex));
 }
 
+/** The typed text is kept, so a redraw caused by a background update does not erase a search in progress. */
 function setComparisonSearch(input) {
-    const selected = rankingModeLevels().find(level => comparisonOption(level) === input.value);
+    ui.comparison.queries[input.dataset.compareSlot] = input.value;
+    const selected = comparisonModeLevels().find(level => comparisonOption(level) === input.value);
     if (!selected) {
         if (input.nextElementSibling)
             input.nextElementSibling.innerHTML = comparisonOptions(input.value, +input.dataset.compareSlot);
@@ -47,14 +46,16 @@ function setComparisonSearch(input) {
 
 function selectComparisonSlot(slotIndex, id) {
     ui.comparison.slots[slotIndex] = id;
+    ui.comparison.queries[slotIndex] = '';
     if (ui.comparison.slots[1 - slotIndex] == id)
         ui.comparison.slots[1 - slotIndex] = null;
-    renderRankings();
+    renderComparison();
 }
 
 function clearComparisonSlot(slotIndex) {
     ui.comparison.slots[slotIndex] = null;
-    renderRankings();
+    ui.comparison.queries[slotIndex] = '';
+    renderComparison();
     qs('#compare-search-' + slotIndex)?.focus({ preventScroll: true });
 }
 
@@ -77,7 +78,7 @@ function comparisonOptions(query, slotIndex) {
     const text = query.trim().toLowerCase();
     if (!text)
         return '';
-    const matches = rankingModeLevels().filter(level => comparisonOption(level).toLowerCase().includes(text));
+    const matches = comparisonModeLevels().filter(level => comparisonOption(level).toLowerCase().includes(text));
     return matches.length
         ? matches.map(level => `<button type=button data-act=compare-option data-id="${escapeHtml(level.id)}" data-v=${slotIndex}>${escapeHtml(comparisonOption(level))}</button>`).join('')
         : `<p class=compare-empty role=status>${t('noMatch')}</p>`;
@@ -85,8 +86,8 @@ function comparisonOptions(query, slotIndex) {
 
 function comparisonSlotHtml(level, slotIndex) {
     const label = t(slotIndex == 0 ? 'compareLevelOne' : 'compareLevelTwo');
-    const target = ui.comparison.target == slotIndex;
-    return `<div class="compare-slot compare-${slotIndex + 1}${target ? ' is-target' : ''}"><label for=compare-search-${slotIndex}>${comparisonBadge(slotIndex)} ${label}<small class=compare-target>${t('compareTarget')}</small></label><div class=compare-picker><input autocomplete=off id=compare-search-${slotIndex} type=search data-compare-slot=${slotIndex} placeholder="${t('compareSearch')}"><div class=compare-options></div></div>${level ? `<div class=compare-selection>${difficultyFace(level)}${statLevelIdentity(level)}<button type=button class=xs data-act=compare-clear data-v=${slotIndex} aria-label="${escapeHtml(t('compareClear').replace('{level}', label))}">×</button></div>` : ''}</div>`;
+    const target = ui.comparison.target == slotIndex, query = ui.comparison.queries[slotIndex];
+    return `<div class="compare-slot compare-${slotIndex + 1}${target ? ' is-target' : ''}"><label for=compare-search-${slotIndex}>${comparisonBadge(slotIndex)} ${label}<small class=compare-target>${t('compareTarget')}</small></label><div class=compare-picker><input autocomplete=off id=compare-search-${slotIndex} type=search data-compare-slot=${slotIndex} placeholder="${t('compareSearch')}" value="${escapeHtml(query)}"><div class=compare-options>${comparisonOptions(query, slotIndex)}</div></div>${level ? `<div class=compare-selection>${difficultyFace(level)}${statLevelIdentity(level)}<button type=button class=xs data-act=compare-clear data-v=${slotIndex} aria-label="${escapeHtml(t('compareClear').replace('{level}', label))}">×</button></div>` : ''}</div>`;
 }
 
 function comparisonMetricHtml(metric, firstLevel, secondLevel) {
@@ -95,8 +96,11 @@ function comparisonMetricHtml(metric, firstLevel, secondLevel) {
     return `<div class=compare-row><div class=compare-numbers><span class=compare-value>${escapeHtml(levelMetricText(metric, result.values[0]))}</span><span>${t(metric.label)}${difference}</span><span class=compare-value>${escapeHtml(levelMetricText(metric, result.values[1]))}</span></div><div class=compare-bars>${result.shares.map((share, slotIndex) => `<span class="compare-track compare-${slotIndex + 1}">${share == null ? '' : `<i data-pct="${escapeHtml(share)}"></i>`}</span>`).join('')}</div></div>`;
 }
 
-function comparisonHtml() {
+const comparisonBadge = slotIndex => `<span class="compare-badge compare-${slotIndex + 1}">${slotIndex + 1}</span>`;
+
+/** Both searches with their levels and, once both are chosen, how they compare. */
+function comparisonPanel() {
     const selected = comparisonLevels();
     const selectedCount = selected.filter(Boolean).length;
-    return `<aside class=compare-panel aria-labelledby=compare-title><div class=compare-heading><h3 id=compare-title>${t('compare')} · ${t(ui.rankingMode)}</h3><button type=button class=xs data-act=compare-close aria-label="${t('compareClose')}">×</button></div><p class="by compare-help">${t('compareHelp')}</p><div class=compare-slots>${selected.map(comparisonSlotHtml).join('')}</div>${selectedCount < 2 ? `<p class=by role=status>${t(selectedCount ? 'compareWaiting' : 'compareHint')}</p>` : `<div class=compare-results>${Object.values(LEVEL_METRICS).map(metric => comparisonMetricHtml(metric, ...selected)).join('')}<div class=compare-difficulty>${selected.map(level => `<div>${difficultyFace(level)}<span>${escapeHtml(difficultyLabel(level))}</span></div>`).join(`<span>${t('diff')}</span>`)}</div></div>`}</aside>`;
+    return `<section class=compare-panel aria-labelledby=compare-title><h3 id=compare-title class=visually-hidden>${t('compare')} · ${t(ui.comparison.kind)}</h3><div class=compare-body><div class=compare-slots>${selected.map(comparisonSlotHtml).join('')}</div>${selectedCount < 2 ? `<p class=by role=status>${t(selectedCount ? 'compareWaiting' : 'compareHint')}</p>` : `<div class=compare-results>${Object.values(LEVEL_METRICS).map(metric => comparisonMetricHtml(metric, ...selected)).join('')}<div class=compare-difficulty>${selected.map(level => `<div>${difficultyFace(level)}<span>${escapeHtml(difficultyLabel(level))}</span></div>`).join(`<span>${t('diff')}</span>`)}</div></div>`}</div></section>`;
 }
