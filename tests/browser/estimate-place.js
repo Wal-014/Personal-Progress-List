@@ -16,7 +16,8 @@ export default async function checkEstimatePlace(page) {
         profile.order = { classic: profile.levels.slice(0, 35).map(level => level.id), platform: profile.levels.slice(40, 75).map(level => level.id) };
         save(); ui.estimate = emptyEstimate(); ui.compareView = 'estimate'; ui.tab = 'compare'; ui.sel = null; ui.edit = 0; ui.q = 'zzz'; ui.listSort = 'name'; render()`);
     const order = kind => page.evaluate(`[...profile.order.${kind}]`);
-    const record = id => page.evaluate(`JSON.stringify(findLevel('${id}'))`);
+    // The background ranking sync may fill these positions at any time.
+    const record = id => page.evaluate(`JSON.stringify({ ...findLevel('${id}'), ar: 0, gdl: 0 })`);
     const pick = async (query, id) => {
         await page.fill('#gdq', query);
         await page.locator(`#estimate-own [data-id=${id}]`).click();
