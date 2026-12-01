@@ -4,8 +4,8 @@ import { loadScripts } from './load-scripts.js';
 
 function fixture() {
     const listeners = {}, document = { body: {}, listeners, addEventListener(type, handler) { listeners[type] = handler; } };
-    const { app } = loadScripts(['js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], {
-        ui: { lang: 'en' }, document, window: { addEventListener() {} },
+    const { app } = loadScripts(['js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], {
+        ui: { lang: 'en' }, document, window: { addEventListener() {} }, Event: class { constructor(type, options) { Object.assign(this, { type }, options); } },
         FormData: class extends URLSearchParams {
             constructor(form) { super(Object.entries(form.elements).map(([key, input]) => [key, input.value])); }
         }, deathsFromValues: () => ({})
@@ -14,7 +14,7 @@ function fixture() {
     for (const field of ['tN', 'tP', 'tPC'])
         for (const part of ['h', 'm', 's']) {
             const name = `${field}_${part}`;
-            form.elements[name] = { name, value: '', dataset: { duration: field }, form, setCustomValidity(message) { this.error = message; }, focus() { form.focused = name; }, select() { this.selectionStart = 0; this.selectionEnd = this.value.length; } };
+            form.elements[name] = { name, value: '', dataset: { duration: field }, form, setCustomValidity(message) { this.error = message; }, focus() { form.focused = name; }, dispatchEvent(event) { if (event.bubbles && event.type == 'input') document.body.oninput({ target: this }); }, select() { this.selectionStart = 0; this.selectionEnd = this.value.length; } };
         }
     for (const name of ['attN', 'attC', 'attT', 'tT', 'name', 'enj', 'lik'])
         form.elements[name] = { value: '' };

@@ -8,7 +8,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 
 const createApp = () => {
     const nodes = {}, document = { body: {}, addEventListener() {}, querySelector: selector => nodes[selector] ?? null, querySelectorAll: () => [] };
-    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/components/faces.js', 'js/components/help-tip.js',
+    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/help-tip.js',
         'js/components/duration-input.js', 'js/components/deaths-input.js', 'js/components/search.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js',
         'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], {
         document, localStorage: {}, clearTimeout, window: { addEventListener() {} }, matchWithAredl() {}, matchWithDemonlist() {}, closeModal() {}, scrollSel() {}, render() {}, focusLevelPanel() {},

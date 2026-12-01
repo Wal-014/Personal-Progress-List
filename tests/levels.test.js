@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
 // These fixtures have no DOM to repaint, so their NLW snapshot requests stay pending.
-const { context, app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/components/faces.js', 'js/components/search.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], { fetch: () => new Promise(() => {}), localStorage: {}, clearTimeout });
+const { context, app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/search.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], { fetch: () => new Promise(() => {}), localStorage: {}, clearTimeout });
 
 for (const publicView of [false, true]) {
     const mode = publicView ? 'public' : 'editable';
@@ -138,7 +138,7 @@ test('levelForm translates copy or StartPos playtime', () => {
 });
 
 test('the level form reopens saved deaths as chips instead of a text field', () => {
-    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js'], { fetch: () => new Promise(() => {}), localStorage: {}, clearTimeout() {} });
+    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js'], { fetch: () => new Promise(() => {}), localStorage: {}, clearTimeout() {} });
     fixture.app('profile = emptyProfile()');
     const html = fixture.app('levelForm')({ id: 'saved', name: 'Level', kind: 'classic', tags: [], deaths: { 37: 82, 0: 0, 24: 135 } });
     assert.deepEqual([...html.matchAll(/name=dth value="([^"]+)"/g)].map(match => match[1]), ['0:0', '24:135', '37:82']);
@@ -278,7 +278,7 @@ test('card renders optional decorative grips and thumbnail layers', () => {
 function keyboardReorderFixture(kind) {
     const localStorage = {}, messages = [];
     let renders = 0;
-    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], {
+    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], {
         localStorage, document: { body: {}, addEventListener() {} }, window: { addEventListener() {} },
         render: () => renders++, showToast: message => messages.push(message), kind
     });
@@ -438,7 +438,7 @@ test('editable tag chips expose native form actions with an escaped name', () =>
 test('tag suggestions offer a keyboard button for an unused matching tag', () => {
     const suggestions = { innerHTML: '' };
     const nodes = { '#tgq': { value: 'Tag' }, '#tgr': suggestions };
-    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
+    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
         document: { querySelector: selector => nodes[selector], querySelectorAll: () => [{ value: 'Used Tag' }] },
         profile: { tags: [{ name: 'Used Tag' }, { name: 'New Tag' }, { name: 'Other' }] }, ui: { lang: 'en' }
     });
@@ -449,7 +449,7 @@ test('tag suggestions offer a keyboard button for an unused matching tag', () =>
 
 test('tag suggestions offer to create the typed name only when no tag has it', () => {
     const suggestions = { innerHTML: '' }, search = { value: '' };
-    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
+    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
         document: { querySelector: selector => ({ '#tgq': search, '#tgr': suggestions })[selector], querySelectorAll: () => [{ value: 'Used' }] },
         profile: { tags: [{ name: 'Used' }, { name: 'Hardest' }] }, ui: { lang: 'en' }
     });

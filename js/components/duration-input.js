@@ -50,7 +50,7 @@ function durationKeydown(event) {
         if (!/^\d*$/.test(input.value))
             return;
         input.value = String(Math.max(0, Math.min(DURATION_PART_MAX[part], +input.value + (event.key == 'ArrowUp' ? 1 : -1))));
-        updateTotals(input.form);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     else if (event.key.length == 1 && !/\d/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey)
         event.preventDefault();

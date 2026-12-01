@@ -27,10 +27,11 @@ function captureView() {
         ui.edit = 0;
     }
     const detailScrollTop = oldPanel && oldPanel.dataset.level === String(ui.sel) && !oldPanel.querySelector('#fm') && !ui.edit ? scrollerOf(oldPanel).scrollTop : 0;
-    const contentSelector = ui.tab == 'wish' && ui.wl ? '.legacy-surface > .wl' : { home: '.shell-main', compare: '.compare-list' }[ui.tab] || '.legacy-surface';
-    const contentScroll = ui.renderedTab == ui.tab && (['stats', 'home', 'compare'].includes(ui.tab) || (ui.tab == 'wish' && ui.renderedWishlist == ui.wl))
-        ? scrollerOf(qs(contentSelector))?.scrollTop : 0;
+    const contentSelector = ui.tab == 'wish' && ui.wl ? '.legacy-surface > .wl' : ui.tab == 'compare' && ui.compareView == 'lists' ? '.compare-list' : ui.tab == 'home' ? '.shell-main' : '.legacy-surface';
+    const sameScreen = { stats: true, home: true, compare: ui.renderedCompareView == ui.compareView, wish: ui.renderedWishlist == ui.wl }[ui.tab];
+    const contentScroll = ui.renderedTab == ui.tab && sameScreen ? scrollerOf(qs(contentSelector))?.scrollTop : 0;
     ui.renderedWishlist = ui.wl;
+    ui.renderedCompareView = ui.compareView;
     const changedMode = isLevelList && ['classic', 'platform'].includes(ui.renderedTab) && ui.renderedTab != ui.tab;
     ui.renderedTab = ui.tab;
     return { focused, listScrollTop, detailScrollTop, contentSelector, contentScroll, changedMode };

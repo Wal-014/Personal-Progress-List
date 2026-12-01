@@ -2462,7 +2462,13 @@ legend:has(> .help-tip) {
 }
 
 /* The bar and the comparison stay while the levels scroll under them. */
-.legacy-surface > .compare-screen { height: 100%; }
+.legacy-surface > .compare-screen:has(> .compare-lists) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+.compare-screen > .gdseg { margin-block-end: var(--space-12); }
 .compare-lists {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -2493,7 +2499,7 @@ legend:has(> .help-tip) {
 }
 
 @media (max-width: 900px), (max-height: 500px) {
-  .compare-lists { display: block; height: auto; }
+  .legacy-surface > .compare-screen:has(> .compare-lists), .compare-lists { display: block; height: auto; }
   .compare-bar { margin-block-end: var(--space-12); }
   .compare-list { overflow: visible; }
   .compare-panel {
@@ -2534,6 +2540,75 @@ legend:has(> .help-tip) {
   width: 100%;
   min-width: 0;
   border-color: var(--slot-color);
+}
+
+/* Difficulty estimator: search, target and references, beside each other when the screen has room. */
+.estimate {
+  container: estimate / inline-size;
+  max-width: 72rem;
+}
+.estimate-note { display: flex; align-items: center; gap: var(--space-8); margin: 0 0 var(--space-12); }
+.estimate-own { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-8); }
+.estimate-own:empty { display: none; }
+.estimate-own > p { flex: 1 0 100%; margin: 0; }
+.estimate-own button { max-width: 100%; min-height: var(--size-control); overflow-wrap: anywhere; text-align: start; }
+.estimate-body { display: grid; gap: var(--space-12); margin-top: var(--space-16); }
+.estimate-body > p, .estimate-body h3 { margin: 0; }
+.estimate .obj { background: var(--color-surface); border: var(--size-border) solid var(--color-border); border-radius: var(--radius-card); }
+.estimate-target {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-12);
+  overflow: hidden;
+}
+.estimate-target::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--th, none) right center / 55% auto no-repeat;
+  opacity: .22;
+  mask-image: linear-gradient(90deg, transparent 40%, #000);
+}
+.estimate-target > .face { width: 46px; height: 46px; }
+.estimate-target .nm { display: block; font: 700 1.25rem/1.3 var(--font-display); overflow-wrap: anywhere; }
+.estimate-target > button { grid-area: 1 / 3; width: 44px; min-height: 44px; }
+.estimate-target > dl { grid-column: 1 / -1; }
+.estimate dl { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); margin: 0; }
+.estimate dt { color: var(--color-text-muted); font: 600 .8125rem/1.4 var(--font-ui); }
+.estimate dd { margin: 0; color: var(--color-text); font: 700 1rem/1.4 var(--font-ui); font-variant-numeric: tabular-nums; }
+.estimate-metrics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-12) var(--space-24); }
+.estimate-metrics > p { flex: 1 0 100%; margin: 0; }
+.estimate-metrics #est-attempts { width: 14ch; }
+#estimate-results { display: grid; gap: var(--space-12); }
+#estimate-results:empty { display: none; }
+.estimate-references { display: grid; gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
+.estimate-reference {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  background: var(--color-surface);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.estimate-rank { color: var(--color-accent); font: 700 1.125rem/1.3 var(--font-display); }
+.estimate-reference .nm { font: 600 1rem/1.35 var(--font-ui); overflow-wrap: anywhere; }
+.estimate-reference > dl { grid-column: 2; }
+.estimate-explorer { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.estimate-explorer button { min-height: 44px; }
+@container estimate (width >= 44rem) {
+  .estimate-target { grid-template-columns: 46px minmax(0, 1fr) auto auto; }
+  .estimate-target > dl { grid-column: auto; }
+  .estimate-target > button { grid-area: 1 / 4; }
+  .estimate-reference { grid-template-columns: 6rem minmax(0, 1fr) auto; }
+  .estimate-reference > dl { grid-column: auto; }
+  .estimate-reference dl > div { min-width: 9rem; }
 }
 
 /* The slot whose search was focused last receives the next level-card click. */
@@ -4893,7 +4968,7 @@ main.home {
   -webkit-text-stroke: 0;
 }
 
-.list-surface .level-section .st, :is(.modal, .list-surface) fieldset, .legacy-surface .compare-panel {
+.list-surface .level-section .st, :is(.modal, .list-surface, .estimate) fieldset, .legacy-surface .compare-panel {
   background: var(--color-surface-elevated);
   border-radius: var(--radius-card);
 }
@@ -4930,7 +5005,7 @@ main.home {
 }
 
 :is(.modal, .legacy-surface, .rcol) button:where(:not(.gdc, .profile-swatch, .gbtn, .stat-card, .chip, .help-tip)),
-:is(.modal, .list-surface .rcol) .ms summary {
+:is(.modal, .list-surface .rcol, .estimate) .ms summary {
   font: 600 .875rem/1.35 var(--font-ui);
   letter-spacing: normal;
   color: var(--color-text);
@@ -4941,7 +5016,7 @@ main.home {
   text-shadow: none;
   -webkit-text-stroke: 0;
 }
-:is(.modal, .list-surface .rcol) .ms summary, .modal button:where(:not(.profile-swatch, .chip, .help-tip)) { min-height: var(--size-control); }
+:is(.modal, .list-surface .rcol, .estimate) .ms summary, .modal button:where(:not(.profile-swatch, .chip, .help-tip)) { min-height: var(--size-control); }
 :is(.modal, .legacy-surface, .rcol) :where(button).pri,
 :is(.modal, .legacy-surface, .rcol) :where(button).go,
 :is(.modal, .legacy-surface, .rcol) :where(button).blue {
@@ -4953,24 +5028,24 @@ main.home {
   color: var(--color-error);
   border-color: var(--color-error);
 }
-:is(.modal, .legacy-surface, .list-surface .rcol) button[aria-pressed=true], :is(.modal, .list-surface .rcol) .ms[open] > summary {
+:is(.modal, .legacy-surface, .list-surface .rcol) button[aria-pressed=true], :is(.modal, .list-surface .rcol, .estimate) .ms[open] > summary {
   color: var(--color-text);
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
 }
 
-:is(.modal, .list-surface) .gdr, :is(.modal, .list-surface .rcol) .ms .msp {
+:is(.modal, .list-surface, .estimate) .gdr, :is(.modal, .list-surface .rcol, .estimate) .ms .msp {
   color: var(--color-text);
   background: var(--color-surface);
   border: var(--size-border) solid var(--color-border);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-panel);
 }
-:is(.modal, .list-surface) .ms .msp label {
+:is(.modal, .list-surface, .estimate) .ms .msp label {
   color: var(--color-text);
   font: 500 .875rem/1.4 var(--font-ui);
 }
-:is(.modal, .list-surface) .ms .msp label:is(:focus-within, :has(:checked)) {
+:is(.modal, .list-surface, .estimate) .ms .msp label:is(:focus-within, :has(:checked)) {
   color: var(--color-text);
   background: color-mix(in srgb, var(--color-accent) 13%, var(--color-surface));
 }
@@ -5009,7 +5084,7 @@ input[type=checkbox]:checked::after {
   input[type=checkbox]:checked::after { content: none; }
 }
 
-:is(.modal, .list-surface) .gdc .nm, :is(.modal, .list-surface) .gdc .by { color: var(--color-card-text); }
+:is(.modal, .list-surface, .estimate) .gdc .nm, :is(.modal, .list-surface, .estimate) .gdc .by { color: var(--color-card-text); }
 .modal .box input:focus-visible, .modal .box select:focus-visible, .modal .box textarea:focus-visible,
 .modal .box button:focus-visible, .modal .box summary:focus-visible {
   outline: var(--size-focus) solid var(--color-focus);
@@ -5423,15 +5498,15 @@ input[type=checkbox]:checked::after {
 .gdf > .gdseg { flex-basis: 100%; }
 /* Clears the help button's 12px side ring from the filter beside it. */
 .gdf > .help-tip { margin-inline-start: var(--space-8); }
-:is(.modal, .list-surface .rcol) .gdf .gdseg button, :is(.modal, .list-surface .rcol) .gdf .ms summary {
+:is(.modal, .list-surface .rcol, .estimate) .gdf .gdseg button, :is(.modal, .list-surface .rcol, .estimate) .gdf .ms summary {
   min-height: 34px;
   padding: 6px 10px;
   line-height: 20px;
   border-width: 1px;
 }
 @media (pointer: coarse) {
-  :is(.modal, .list-surface .rcol) .gdf .gdseg button,
-  :is(.modal, .list-surface .rcol) .gdf .ms summary { min-height: 44px; }
+  :is(.modal, .list-surface .rcol, .estimate) .gdf .gdseg button,
+  :is(.modal, .list-surface .rcol, .estimate) .gdf .ms summary { min-height: 44px; }
 }
 #fm .duration { grid-column: auto; }
 .duration-parts { grid-template-columns: minmax(0, 6.5ch) auto minmax(0, 4ch) auto minmax(0, 4ch); justify-content: start; }

@@ -187,17 +187,21 @@ function pickLevel(f, l) {
     }
 }
 
-/** Picks a result and returns the search to idle, keeping its filters. A pointer pick leaves the text box unfocused so phones keep their keyboard closed. */
-function chooseLevelResult(form, level, fromKeyboard) {
-    pickLevel(form, level);
+/** Empties the search box and its results, keeping the filters. */
+function resetLevelSearch() {
     cancelLevelSearchTimer();
     levelSearchRun++;
     levelSearch = { ...emptyLevelSearch(), f: levelSearch.f };
-    const box = qs('#gdq');
-    box.value = '';
+    qs('#gdq').value = '';
     renderLevelSearch();
+}
+
+/** Picks a result and returns the search to idle. A pointer pick leaves the text box unfocused so phones keep their keyboard closed. */
+function chooseLevelResult(form, level, fromKeyboard) {
+    pickLevel(form, level);
+    resetLevelSearch();
     if (fromKeyboard)
-        box.focus();
+        qs('#gdq').focus();
     else
         qs('fieldset.gds').focus({ preventScroll: true });
 }
