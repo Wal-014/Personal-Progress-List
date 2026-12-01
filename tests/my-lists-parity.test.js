@@ -123,7 +123,10 @@ test('filter hint responds to search, filters and order and stays hidden in bulk
     assert.equal(f.app('ui.q'), 'first');
     assert.equal(f.app('canReorder()'), false);
     assert.equal(hint.hidden, false);
+    let scrolledAway = 0;
+    f.nodes['.lv.sel'] = { scrollIntoView: () => scrolledAway++ };
     f.document.body.oninput({ target: { id: 'q', value: '', dataset: {} } });
+    assert.equal(scrolledAway, 0, 'clearing the search keeps its box in view instead of jumping to the open level');
     f.app('ui.levelSelection = { profile, kind: ui.tab, ids: new Set() }; renderList()');
     assert.equal(f.app('canReorder()'), false);
     assert.equal(hint.hidden, true);
@@ -191,6 +194,14 @@ test('when the page scrolls, a redraw of the same screen keeps the page position
     assert.equal(page.scrollTop, 900);
     f.app("ui.tab = 'platform'; render()");
     assert.equal(page.scrollTop, 0);
+});
+
+test('resizing the window, which can change what scrolls, updates the Back to top button', () => {
+    const f = fixture();
+    let updates = 0;
+    f.context.syncBackToTop = () => updates++;
+    f.app('resizeOverlays()');
+    assert.equal(updates, 1);
 });
 
 test('a control that gets focus under the sticky level actions scrolls clear of them, and others stay put', () => {
