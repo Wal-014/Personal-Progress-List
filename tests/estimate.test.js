@@ -272,6 +272,14 @@ test('switching the view redraws the screen once and forgets the target slot', (
     assert.equal(f.app('ui.comparison.target'), null);
 });
 
+test('typing a figure updates the results at once', () => {
+    const f = screen();
+    f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' })");
+    const form = f.form('5000', ['5', '0', '0']);
+    f.document.body.oninput({ target: { name: 'attempts', value: '5000', dataset: {}, form } });
+    assert.equal(references(f.nodes['#estimate-results'].innerHTML).length, 5);
+});
+
 test('a public profile can use the estimator with its own levels', () => {
     const f = screen();
     f.app("viewing = { username: 'a', identity: {} }; chooseOwnEstimate('c4')");

@@ -226,6 +226,9 @@ test('a redraw of Compare keeps the place in its own list, which fades at its ed
     assert.equal(list.scrollTop, 700);
     app("ui.tab = 'home'; render(); ui.tab = 'compare'; render()");
     assert.equal(list.scrollTop, 0);
+    list.scrollTop = 700;
+    app("ui.renderedCompareView = 'estimate'; render()");
+    assert.equal(list.scrollTop, 0, 'the other view starts at its top');
     assert.ok(app('SCROLL_PANES').split(', ').includes('.compare-list'));
 });
 

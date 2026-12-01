@@ -87,6 +87,9 @@ test('keyboard navigation, stepping and blur padding use delegated events', () =
     assert.equal(press('h', '1'), false);
     press('m', 'ArrowDown'); assert.equal(form.elements.tN_m.value, '0');
     press('m', 'ArrowUp'); assert.equal(form.elements.tN_m.value, '1');
+    form.elements.tN_s.value = ''; form.elements.tN_h.value = '2'; press('m', 'ArrowUp');
+    assert.equal(form.elements.tT.value, '02:02:00', 'an arrow recalculates like typing does');
+    form.elements.tN_h.value = '5';
     form.elements.tN_m.value = '59'; press('m', 'ArrowUp'); assert.equal(form.elements.tN_m.value, '59');
     document.listeners.focusout({ target: form.elements.tN_h }); assert.equal(form.elements.tN_h.value, '05');
     form.elements.tN_s.value = 'bad'; document.listeners.focusout({ target: form.elements.tN_s }); assert.equal(form.elements.tN_s.value, 'bad');
