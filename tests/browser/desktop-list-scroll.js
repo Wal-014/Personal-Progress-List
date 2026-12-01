@@ -1,4 +1,4 @@
-/* global document, getComputedStyle, innerHeight */
+/* global document, getComputedStyle, innerHeight, requestAnimationFrame */
 
 /**
  * On desktop the list column scrolls its controls and cards together while the headers and the detail stay put, and Back to top sits in
