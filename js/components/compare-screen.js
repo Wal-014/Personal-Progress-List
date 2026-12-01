@@ -5,7 +5,7 @@ function comparisonCard(level, rank, selectedLevels) {
     const slots = selectedLevels.flatMap((chosen, slotIndex) => chosen?.id == level.id ? [slotIndex] : []);
     const badges = slots.length ? `<span class=stat-badges>${slots.map(comparisonBadge).join('')}</span>` : '';
     const position = `${rank ? '#' + rank : `<span aria-label="${t('unplaced')}">—</span>`}${badges}`;
-    return `<li><button type=button class="obj stat-card${slots.map(slotIndex => ' chosen-' + (slotIndex + 1)).join('')}" data-act=compare-pick data-id="${escapeHtml(level.id)}" aria-pressed=${!!slots.length}${statCardThumbnail(level)}>${statCardBody(level, position)}</button></li>`;
+    return `<button type=button class="obj stat-card${slots.map(slotIndex => ' chosen-' + (slotIndex + 1)).join('')}" data-act=compare-pick data-id="${escapeHtml(level.id)}" aria-pressed=${!!slots.length}${statCardThumbnail(level)}>${statCardBody(level, position)}</button>`;
 }
 
 /** The levels of the mode in personal ranking order, followed by the unplaced ones by name. */
@@ -20,19 +20,33 @@ function comparisonList() {
     const candidates = comparisonCandidates(), selectedLevels = comparisonLevels();
     if (!candidates.length)
         return `<p class=by>${t('rankingEmptyMode')}</p>`;
-    return `<ol class=stat-cards>${candidates.map(([level, rank]) => comparisonCard(level, rank, selectedLevels)).join('')}</ol>`;
+    return `<ol class=stat-cards>${candidates.map(([level, rank]) => `<li>${comparisonCard(level, rank, selectedLevels)}</li>`).join('')}</ol>`;
 }
 
 function comparisonHtml() {
     return `<div class=compare-bar>${statsSegments('compare-kind', ui.comparison.kind, ['classic', 'platform'].map(kind => [kind, t(kind)]), t('kind'))}${helpTip('compare', t('compare'))}</div>${comparisonPanel()}<div class=compare-list role=region aria-label="${t('compareCandidates')}" tabindex=0>${comparisonList()}</div>`;
 }
 
-/** Redraws the comparison, keeping the focus and the place in the list of levels. */
+/** Redraws only the cards that were or are now in a slot: rebuilding a long list would lose the place in it. */
+function redrawComparisonCards() {
+    const selectedLevels = comparisonLevels(), ranks = personalRanks(ui.comparison.kind);
+    for (const button of document.querySelectorAll('.compare-list [data-act=compare-pick]')) {
+        const id = button.dataset.id;
+        if (button.getAttribute('aria-pressed') == 'true' || selectedLevels.some(level => level?.id == id))
+            button.outerHTML = comparisonCard(findLevel(id), ranks.get(id), selectedLevels);
+    }
+}
+
+/** Shows the chosen levels, keeping the focus and the place in the list. */
 function renderComparison() {
-    const scrollTop = qs('.compare-list')?.scrollTop;
-    renderStatsWell('.compare-lists', comparisonHtml);
-    if (scrollTop)
-        qs('.compare-list').scrollTop = scrollTop;
+    const section = qs('.compare-panel');
+    if (!section)
+        return;
+    const focused = controlSelector(document.activeElement);
+    section.outerHTML = comparisonPanel();
+    redrawComparisonCards();
+    if (focused)
+        qs(focused)?.focus({ preventScroll: true });
 }
 
 function compareScreen() {

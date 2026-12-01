@@ -256,15 +256,29 @@ test('a search in progress survives a redraw and is cleared once its slot change
     assert.match(slot(1), /value=""><div class=compare-options><\/div>/);
 });
 
-test('picking a level redraws the comparison and keeps the place in the list and the keyboard focus', () => {
-    const list = { scrollTop: 640 }, focused = [];
-    const well = { set innerHTML(html) { this.html = html; list.scrollTop = 0; } };
-    const nodes = new Map([['.compare-list', list], ['.compare-lists', well], ['#app', { contains: () => true }], ['button[data-act="compare-pick"][data-id="a"]', { focus: options => focused.push(options) }]]);
+test('picking a level redraws only the panel and the cards whose slot changed, and keeps the keyboard focus', () => {
+    const focused = [], panel = {};
+    const cards = [['a', 'false'], ['b', 'true'], ['z', 'false'], ['u', 'false']].map(([id, pressed]) => ({ dataset: { id }, getAttribute: () => pressed, }));
+    const nodes = new Map([['.compare-panel', panel], ['#app', { contains: () => true }], ['button[data-act="compare-pick"][data-id="a"]', { focus: options => focused.push(options) }]]);
     const app = compareApp(nodes);
     app(compareFixture);
+    app('profile.order.classic = ["a"]; ui.comparison.slots = [null, "z"]');
+    app('document').querySelectorAll = selector => selector == '.compare-list [data-act=compare-pick]' ? cards : [];
     app('document').activeElement = { tagName: 'BUTTON', closest: () => null, hasAttribute: name => ['data-act', 'data-id'].includes(name), getAttribute: name => ({ 'data-act': 'compare-pick', 'data-id': 'a' })[name] };
     app('globalThis.CSS = { escape: String }; pickComparisonLevel("a")');
-    assert.match(well.html, /chosen-1/);
-    assert.equal(list.scrollTop, 640);
+    assert.match(panel.outerHTML, /class=compare-results/);
+    assert.match(cards[0].outerHTML, /stat-card chosen-1".*aria-pressed=true.*>#1</);
+    assert.match(cards[1].outerHTML, /class="obj stat-card".*aria-pressed=false/, 'a card that left its slot');
+    assert.match(cards[2].outerHTML, /chosen-2/);
+    assert.equal(cards[3].outerHTML, undefined, 'untouched cards stay as they are');
     assert.deepEqual(plain(focused), [{ preventScroll: true }]);
+});
+
+test('changing the mode redraws the whole comparison', () => {
+    const well = {};
+    const app = compareApp(new Map([['.compare-lists', well], ['#app', { contains: () => false }]]));
+    app(compareFixture);
+    app('setComparisonKind("platform")');
+    assert.match(well.innerHTML, /data-id="p"/);
+    assert.doesNotMatch(well.innerHTML, /data-id="a"/);
 });

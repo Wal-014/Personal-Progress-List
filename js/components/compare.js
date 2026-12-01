@@ -9,7 +9,7 @@ const comparisonOption = level => level.name + (level.levelId != null ? ` · ID 
 function setComparisonKind(kind) {
     if (kind != ui.comparison.kind)
         ui.comparison = { kind, slots: [null, null], target: null, queries: ['', ''] };
-    renderComparison();
+    renderStatsWell('.compare-lists', comparisonHtml);
 }
 
 /** A level card toggles off when already chosen; otherwise it fills the slot whose search was last focused, or the first empty one, or Level 2. */

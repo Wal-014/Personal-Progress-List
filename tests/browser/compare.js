@@ -1,4 +1,4 @@
-/* global document, getComputedStyle, innerHeight, innerWidth */
+/* global document, getComputedStyle, innerHeight, innerWidth, requestAnimationFrame */
 
 /**
  * The Compare screen opens from the sidebar with its own title; both searches and the comparison stay in view while the levels scroll,
@@ -60,9 +60,11 @@ export default async function checkCompare(page) {
             check(pinned.height <= height * 0.62, `${label}: the pinned comparison takes ${Math.round(pinned.height / height * 100)}% of the screen`);
             check(pinned.sideways <= 0 && pinned.panelSideways <= 0, `${label}: sideways scrolling`);
 
-            const listTop = await page.evaluate(() => document.querySelector('.compare-list').scrollTop + document.scrollingElement.scrollTop);
+            const place = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.querySelector('.compare-list li:nth-child(58)').getBoundingClientRect().top)))));
+            const before = await place();
             await page.evaluate(() => { document.querySelector('.compare-list li:nth-child(58) button').click(); });
-            check(Math.abs(await page.evaluate(() => document.querySelector('.compare-list').scrollTop + document.scrollingElement.scrollTop) - listTop) < 3, `${label}: picking a level moves the list`);
+            const after = await place();
+            check(Math.abs(after - before) < 3, `${label}: picking a level moves the list by ${after - before}px`);
             await page.evaluate(() => { document.querySelector('.compare-list li:nth-child(58) button').click(); });
 
             // Search, keyboard, target, replace, clear and duplicates.

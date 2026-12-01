@@ -2487,6 +2487,11 @@ legend:has(> .help-tip) {
   .compare-body:has(.compare-results) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
+/* The difficulty is also written out; on the narrowest panels its face would only push the text into more lines. */
+@container compare-panel (width < 22rem) {
+  .compare-difficulty .face { display: none; }
+}
+
 @media (max-width: 900px), (max-height: 500px) {
   .compare-lists { display: block; height: auto; }
   .compare-bar { margin-block-end: var(--space-12); }
@@ -2509,6 +2514,7 @@ legend:has(> .help-tip) {
   .compare-panel .compare-difficulty { margin-top: var(--space-4); }
   .compare-panel .compare-difficulty .face { width: 24px; height: 24px; }
   .compare-panel .compare-track { height: 6px; }
+  .compare-panel .compare-results { padding: var(--space-4) var(--space-8); }
 }
 
 .compare-slots {
