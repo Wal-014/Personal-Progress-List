@@ -18,7 +18,7 @@ const LEVEL_METRICS = {
 
 const levelMetricText = (metric, value) => value == null ? '-' : metric.format(value);
 
-/** Levels of the mode that the rankings and the comparison show. */
+/** Levels of the mode that the rankings show. */
 const rankingModeLevels = () => profile.levels.filter(level => level.kind == ui.rankingMode);
 
 function rankingData() {
@@ -34,25 +34,30 @@ function statLevelIdentity(level) {
     return `<span class=stat-identity><span class=nm title="${escapeHtml(level.name)}">${escapeHtml(level.name)}</span>${level.levelId != null ? `<span class=by>ID ${escapeHtml(level.levelId)}</span>` : ''}</span>`;
 }
 
-const comparisonBadge = slotIndex => `<span class="compare-badge compare-${slotIndex + 1}">${slotIndex + 1}</span>`;
+/** A level card's position, identity, metrics and face; `highlighted` is the metric the list is ordered by, if any. */
+function statCardBody(level, position, highlighted) {
+    const value = ([key, metric]) => `<span${key == highlighted ? ' class=ranked-metric' : ''}><small>${t(metric.label)}</small><b>${escapeHtml(levelMetricText(metric, metric.read(level)))}</b></span>`;
+    return `<span class=stat-position>${position}</span>${statLevelIdentity(level)}<span class=stat-values>${Object.entries(LEVEL_METRICS).map(value).join('')}</span>${difficultyFace(level)}`;
+}
 
-function statCard(level, position, selectedLevels) {
+function statCardThumbnail(level) {
     const thumbnail = thumbUrl(level);
-    const slots = selectedLevels.flatMap((chosen, slotIndex) => chosen?.id == level.id ? [slotIndex] : []);
-    const cardBody = `<span class=stat-position>${position == null ? '—' : '#' + position}${slots.length ? `<span class=stat-badges>${slots.map(comparisonBadge).join('')}</span>` : ''}</span>${statLevelIdentity(level)}<span class=stat-values>${Object.entries(LEVEL_METRICS).map(([key, metric]) => `<span${key == ui.rankingMetric ? ' class=ranked-metric' : ''}><small>${t(metric.label)}</small><b>${escapeHtml(levelMetricText(metric, metric.read(level)))}</b></span>`).join('')}</span>${difficultyFace(level)}`;
-    const attrs = `class="obj stat-card${slots.map(slotIndex => ' chosen-' + (slotIndex + 1)).join('')}"${thumbnail ? ` data-th="${escapeHtml(thumbnail)}"` : ''}`;
-    return `<li>${ui.comparison.open ? `<button type=button ${attrs} data-act=compare-pick data-id="${escapeHtml(level.id)}" aria-pressed=${!!slots.length}>${cardBody}</button>` : `<div ${attrs}>${cardBody}</div>`}</li>`;
+    return thumbnail ? ` data-th="${escapeHtml(thumbnail)}"` : '';
+}
+
+function statCard(level, position) {
+    return `<li><div class="obj stat-card"${statCardThumbnail(level)}>${statCardBody(level, position == null ? '—' : '#' + position, ui.rankingMetric)}</div></li>`;
 }
 
 function rankingControls(modeCount) {
-    return `<div class=ranking-controls>${statsSegments('ranking-mode', ui.rankingMode, ['classic', 'platform'].map(kind => [kind, t(kind)]), t('kind'))}${statsSegments('ranking-metric', ui.rankingMetric, Object.entries(LEVEL_METRICS).map(([key, metric]) => [key, t(metric.label)]), t('rankingMetric'))}<div class=ranking-order role=group aria-label="${t('rankingOrder')}"><button type=button class=xs-txt data-act=ranking-order>${t(ui.rankingDirection == 'asc' ? 'lowestFirst' : 'highestFirst')}</button><button type=button class=xs-txt data-act=ranking-all>${ui.rankingAll ? t('topTen') : t('viewAll').replace('{n}', modeCount)}</button></div><button type=button class=xs-txt data-act=compare-toggle aria-pressed=${ui.comparison.open}>${t('compare')}</button></div>`;
+    return `<div class=ranking-controls>${statsSegments('ranking-mode', ui.rankingMode, ['classic', 'platform'].map(kind => [kind, t(kind)]), t('kind'))}${statsSegments('ranking-metric', ui.rankingMetric, Object.entries(LEVEL_METRICS).map(([key, metric]) => [key, t(metric.label)]), t('rankingMetric'))}<div class=ranking-order role=group aria-label="${t('rankingOrder')}"><button type=button class=xs-txt data-act=ranking-order>${t(ui.rankingDirection == 'asc' ? 'lowestFirst' : 'highestFirst')}</button><button type=button class=xs-txt data-act=ranking-all>${ui.rankingAll ? t('topTen') : t('viewAll').replace('{n}', modeCount)}</button></div></div>`;
 }
 
 function rankingsHtml() {
     const data = rankingData();
-    const selectedLevels = ui.comparison.open ? comparisonLevels() : [];
+
     const emptyMessage = !data.modeLevels.length ? t('rankingEmptyMode') : !data.ranked.length ? t('rankingEmptyMetric') : '';
-    return `<h2>${t('rankings')}</h2>${rankingControls(data.modeLevels.length)}<div class="ranking-layout${ui.comparison.open ? ' comparing' : ''}">${ui.comparison.open ? comparisonHtml() : ''}<div class=ranking-list>${emptyMessage ? `<p class=by>${emptyMessage}</p>` : ''}<ol class=stat-cards>${data.ranked.map((level, index) => statCard(level, index + 1, selectedLevels)).join('')}</ol>${data.missing.length ? `<h3 class=grp>${escapeHtml(t('metricNotRecorded').replace('{metric}', t(LEVEL_METRICS[ui.rankingMetric].label)))}</h3><ol class=stat-cards>${data.missing.map(level => statCard(level, null, selectedLevels)).join('')}</ol>` : ''}</div></div>`;
+    return `<h2>${t('rankings')}</h2>${rankingControls(data.modeLevels.length)}<div class=ranking-list>${emptyMessage ? `<p class=by>${emptyMessage}</p>` : ''}<ol class=stat-cards>${data.ranked.map((level, index) => statCard(level, index + 1)).join('')}</ol>${data.missing.length ? `<h3 class=grp>${escapeHtml(t('metricNotRecorded').replace('{metric}', t(LEVEL_METRICS[ui.rankingMetric].label)))}</h3><ol class=stat-cards>${data.missing.map(level => statCard(level, null)).join('')}</ol>` : ''}</div>`;
 }
 
 function renderRankings() {
@@ -60,11 +65,7 @@ function renderRankings() {
 }
 
 function setRankingMode(kind) {
-    if (kind != ui.rankingMode) {
-        ui.rankingMode = kind;
-        ui.comparison.slots = [null, null];
-        ui.comparison.target = null;
-    }
+    ui.rankingMode = kind;
     renderRankings();
 }
 

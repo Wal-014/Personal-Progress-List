@@ -8,7 +8,7 @@ function homeApp(options) {
     const document = { body: {}, documentElement: { dataset: {} }, activeElement: null,
         querySelector: selector => selector == '#app' ? root : null, querySelectorAll: () => [], addEventListener() {} };
     const loaded = loadScripts(['tests/fixtures/demo-profile.js', 'js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js',
-        'js/ranking-sync.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/timeline.js', 'js/components/rankings.js', 'js/components/compare.js',
+        'js/ranking-sync.js', 'js/components/faces.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/timeline.js', 'js/components/rankings.js', 'js/components/compare.js', 'js/components/compare-screen.js',
         'js/components/stats.js', 'js/components/wishlists.js', 'js/notifications.js', 'js/components/home.js', 'js/components/shell.js',
         'js/components/account-ui.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/events.js'], {
         document, window: { addEventListener() {} }, localStorage: {},
@@ -217,7 +217,7 @@ test('Home keeps the page position when it is redrawn and starts at the top when
 
 test('every screen carries one hidden, labelled Back to top button wired to its action', () => {
     const { app, root } = homeApp();
-    for (const tab of ['home', 'classic', 'wish', 'stats']) {
+    for (const tab of ['home', 'classic', 'wish', 'stats', 'compare']) {
         app(`ui.tab = '${tab}'; render()`);
         assert.equal(root.innerHTML.match(/id=back-top/g)?.length, 1, tab);
         assert.match(root.innerHTML, /<button type=button id=back-top class=back-top data-act=backtop aria-label="Back to top" title="Back to top" hidden><svg/);
@@ -229,7 +229,7 @@ test('every screen carries one hidden, labelled Back to top button wired to its 
 
 test('every screen uses the shared shell, active destination and page actions', () => {
     const { app, root } = homeApp();
-    for (const tab of ['home', 'classic', 'platform', 'wish', 'stats']) {
+    for (const tab of ['home', 'classic', 'platform', 'wish', 'stats', 'compare']) {
         app(`ui.tab = '${tab}'; render()`);
         assert.match(root.innerHTML, /id=shell-sidebar/);
         assert.match(root.innerHTML, /<h1>Personal Progress List<\/h1>/);

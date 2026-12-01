@@ -81,7 +81,7 @@ test('startup uses public rows with accounts available, never syncs or writes st
 });
 
 const forbidden = /data-act\s*=\s*["']?(?:add|edit|del|wadd|wedit|wdel|wstatus|wren|wdelL|tags|wnew|wto|wask|exp|imp|localdata|bell|notifwish|sync)(?=[\s"'>])|class\s*=\s*["']?grip\b|data-wp=/;
-const screens = ['home', 'classic', 'platform', 'wish', 'stats'];
+const screens = ['home', 'classic', 'platform', 'wish', 'stats', 'compare'];
 function draw(p, tab) {
     p.app(`ui.tab = '${tab}'; ui.sel = '${tab == 'platform' ? 'n1' : 'n0'}'; ui.wl = 'w1'; render()`);
     return p.html();
@@ -121,7 +121,7 @@ test('hostile public values remain text and never become markup, URLs or CSS', a
     data.wishlists[0].name = payload;
     const p = page('?user=player', { data });
     await p.app('initPublicView()');
-    p.app('ui.comparison.open = true; ui.comparison.slots = ["n0", "n1"]');
+    p.app('ui.comparison.slots = ["n0", "n1"]');
     for (const tab of screens) {
         const html = draw(p, tab);
         assert.doesNotMatch(html, /<img src=x|href=["']?javascript:|red;background:url\(x\)/);
