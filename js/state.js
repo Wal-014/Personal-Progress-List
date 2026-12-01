@@ -36,7 +36,7 @@ let viewing = null;
 
 const canEdit = () => !viewing;
 
-const emptyEstimate = () => ({ id: null, level: null, attempts: '', seconds: null, page: 0 });
+const emptyEstimate = () => ({ id: null, level: null, attempts: '', seconds: null, page: 0, position: '' });
 
 /** Interface state: screen, selection, search, statistics views (rankings, comparison, timeline), theme and language. */
 let ui = {

@@ -201,6 +201,16 @@ function maxRankPosition(kind, id) {
     return ids.length + (ids.includes(id) ? 0 : 1);
 }
 
+/** Puts a saved level at a position of its list, or leaves it unplaced when the position is null. A position outside the list is moved inside. */
+function placeInOrder(level, position) {
+    removeFromOrder(level.id);
+    if (position == null)
+        return;
+    const order = profile.order[level.kind], ids = rankedIds(level.kind);
+    const before = ids[Math.max(1, Math.min(ids.length + 1, position)) - 1];
+    order.splice(before ? order.indexOf(before) : order.length, 0, level.id);
+}
+
 const rankPositionHint = maximum => t('availablePositions').replace('{min}', 1).replace('{max}', maximum);
 
 function updateRankPositionRange(form) {

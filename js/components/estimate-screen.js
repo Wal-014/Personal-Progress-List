@@ -46,8 +46,11 @@ function estimateMetricFacts({ attempts, seconds }) {
     return fact('attT', attempts == null ? '—' : attempts.toLocaleString(ui.lang)) + fact('tT', seconds == null ? '—' : formatDuration(seconds));
 }
 
+/** A ranked reference also offers its place for the level being estimated. */
 function estimateReference(reference, ranks) {
-    return `<li class=estimate-reference><span class=estimate-rank>${estimateRank(reference.level.id, ranks)}</span><span class=nm title="${escapeHtml(reference.level.name)}">${escapeHtml(reference.level.name)}</span><dl>${estimateMetricFacts(reference)}</dl></li>`;
+    const rank = ranks.get(reference.level.id);
+    const use = rank && canEdit() ? `<button type=button class=xs-txt data-act=estimate-use data-v=${rank}>${t('estUse').replace('{n}', rank)}</button>` : '';
+    return `<li class=estimate-reference><span class=estimate-rank>${estimateRank(reference.level.id, ranks)}</span><span class=nm title="${escapeHtml(reference.level.name)}">${escapeHtml(reference.level.name)}</span><dl>${estimateMetricFacts(reference)}</dl>${use}</li>`;
 }
 
 /** Moves through the references with lower or higher metrics, one group at a time. */
@@ -82,7 +85,7 @@ function estimateTargetCard(level) {
 
 function estimateBody() {
     const level = estimateTarget(), result = estimateResult();
-    return `${level ? estimateTargetCard(level) : ''}<p id=estimate-status class=by role=status>${escapeHtml(estimateStatusText(result))}</p><div id=estimate-results>${estimateResults(result)}</div>`;
+    return `${level ? estimateTargetCard(level) : ''}<p id=estimate-status class=by role=status>${escapeHtml(estimateStatusText(result))}</p><div id=estimate-results>${estimateResults(result)}</div><div id=estimate-placing>${estimatePlace(result)}</div>`;
 }
 
 function estimateScreen() {
@@ -99,6 +102,7 @@ function renderEstimateResults() {
     const result = estimateResult();
     qs('#estimate-status').textContent = estimateStatusText(result);
     qs('#estimate-results').innerHTML = estimateResults(result);
+    qs('#estimate-placing').innerHTML = estimatePlace(result);
 }
 
 /** Levels of the profile that match the search text, ranked or not, shown while the online search is still running or finds nothing. */

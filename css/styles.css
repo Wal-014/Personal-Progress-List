@@ -2604,11 +2604,19 @@ legend:has(> .help-tip) {
 .estimate-reference > dl { grid-column: 2; }
 .estimate-explorer { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .estimate-explorer button { min-height: 44px; }
+.estimate-reference > button { grid-column: 2; justify-self: start; min-height: 44px; }
+.estimate-place { display: grid; gap: var(--space-8); justify-items: start; padding: var(--space-12); background: var(--color-surface-elevated); border: var(--size-border) solid var(--color-border); border-radius: var(--radius-card); }
+.estimate-place > p { margin: 0; }
+.estimate-place > div { display: grid; gap: var(--space-4); }
+.estimate-place input { width: 14ch; min-height: 44px; }
+.estimate-place > button { min-height: 44px; padding-inline: var(--space-16); }
+#estimate-placing:empty { display: none; }
 @container estimate (width >= 44rem) {
+  .estimate-reference > button { grid-column: auto; justify-self: end; min-width: 7rem; }
   .estimate-target { grid-template-columns: 46px minmax(0, 1fr) auto auto; }
   .estimate-target > dl { grid-column: auto; }
   .estimate-target > button { grid-area: 1 / 4; }
-  .estimate-reference { grid-template-columns: 6rem minmax(0, 1fr) auto; }
+  .estimate-reference { grid-template-columns: 6rem minmax(0, 1fr) auto 7rem; }
   .estimate-reference > dl { grid-column: auto; }
   .estimate-reference dl > div { min-width: 9rem; }
 }

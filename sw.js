@@ -68,6 +68,7 @@ const SHELL = [
   "js/components/timeline.js",
   "js/components/rankings.js",
   "js/components/compare.js",
+  "js/components/estimate-place.js",
   "js/components/estimate-screen.js",
   "js/components/compare-screen.js",
   "js/components/stats.js",

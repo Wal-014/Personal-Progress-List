@@ -184,6 +184,7 @@ const ACTIONS = {
     'estimate-own': (a, id) => chooseOwnEstimate(id),
     'estimate-clear': () => clearEstimate(),
     'estimate-page': a => setEstimatePage(+a.dataset.v),
+    'estimate-use': a => useEstimatePosition(+a.dataset.v),
     'compare-pick': (a, id) => pickComparisonLevel(id),
     'compare-option': (button, id) => {
         selectComparisonSlot(+button.dataset.v, id);
@@ -387,7 +388,7 @@ function saveLevel(form) {
         return;
     }
     const position = form.elements.pos.value, old = findLevel(form.dataset.id), level = old || { id: newId('n') };
-    const fields = levelFromForm(form), maximum = maxRankPosition(fields.kind, level.id);
+    const fields = levelFromForm(form);
     // Older notes may exceed the limit; they are kept as they are until shortened, never cut on save.
     const notesError = fieldError('notes', fields.notes || '');
     if (notesError) {
@@ -395,17 +396,21 @@ function saveLevel(form) {
         form.reportValidity();
         return;
     }
+    // The level may have been added, in another tab or device, after the estimator opened this form.
+    if (!old && form.dataset.fromEstimate && findSameLevel(fields, fields.kind)) {
+        qs('#gdq').setCustomValidity(t('estDuplicate'));
+        qs('#gdq').reportValidity();
+        return;
+    }
     Object.assign(level, fields, { lik: overallRating(fields, level) });
     if (!old)
         profile.levels.push(level);
     matchWithAredl([level]);
     matchWithDemonlist([level]);
-    removeFromOrder(level.id);
-    if (position) {
-        const order = profile.order[level.kind], before = rankedIds(level.kind)[Math.max(1, Math.min(maximum, +position)) - 1];
-        order.splice(before ? order.indexOf(before) : order.length, 0, level.id);
-    }
+    placeInOrder(level, position === '' ? null : +position);
     save();
+    if (form.dataset.fromEstimate)
+        return revealPlacedLevel(level);
     closeModal();
     if (ui.tab !== level.kind)
         resetListFilters();
@@ -588,6 +593,8 @@ document.body.onsubmit = e => {
     // The estimator reacts to every change, so there is nothing to send.
     if (['estimate-search', 'estimate-metrics'].includes(e.target.id))
         return;
+    if (e.target.id == 'estimate-place')
+        return placeEstimatedLevel(e.target);
     if (e.target.id == 'af')
         return submitAuth(e.target);
     if (e.target.id == 'pf')
@@ -666,6 +673,8 @@ document.body.oninput = e => {
         renderTagSuggestions();
     if (e.target.form?.id == 'estimate-metrics')
         setEstimateMetrics(e.target.form);
+    if (e.target.id == 'est-position')
+        ui.estimate.position = e.target.value;
     if (e.target.id == 'gdq')
         scheduleLevelSearch();
     if (e.target.id == 'gdq' && e.target.form?.id == 'estimate-search')
