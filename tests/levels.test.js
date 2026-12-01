@@ -505,10 +505,10 @@ test('initSort measures the pane only when choosing a card and updates auto-scro
         get scrollHeight() { layoutReads++; return scrollHeight; },
         get clientHeight() { layoutReads++; return 200; }
     };
-    const listNode = { parentElement: pane };
+    const listNode = { closest: selector => selector === '.lcol' ? pane : null };
     const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/levels.js'], {
         ui: { q: '', tagFilter: [], diffFilter: [], rateFilter: [], listSort: 'rank' },
-        qs: () => listNode,
+        qs: () => listNode, LIST_PANE: '.lcol',
         Sortable: class {
             constructor(element, options) {
                 this.options = options;

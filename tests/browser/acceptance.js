@@ -54,7 +54,7 @@ export default async function checkAcceptance(page) {
         render(); window.scrollTo(0, 0);`
     );
     const fit = async label => {
-        const overflow = await page.evaluate(`[...document.querySelectorAll('html, main, #lw, .rcol, dialog[open], [aria-modal=true], dialog[open] .box, :popover-open')]
+        const overflow = await page.evaluate(`[...document.querySelectorAll('html, main, .lcol, .rcol, dialog[open], [aria-modal=true], dialog[open] .box, :popover-open')]
             .filter(node => {
                 if (!node.clientWidth) return false;
                 const rect = node.getBoundingClientRect();
@@ -162,7 +162,7 @@ export default async function checkAcceptance(page) {
                 const view = el.ownerDocument.defaultView;
                 const style = view.getComputedStyle(el);
                 const marker = view.getComputedStyle(el, '::before');
-                const row = el.getBoundingClientRect(), pane = el.closest('#lw').getBoundingClientRect();
+                const row = el.getBoundingClientRect(), pane = el.closest('.lcol').getBoundingClientRect();
                 return { selected: marker.content !== 'none' && marker.boxShadow.includes('inset'),
                     focused: el.matches(':focus-visible') && style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) > 0,
                     positionedOutside: parseFloat(style.outlineOffset) >= 0 &&

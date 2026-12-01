@@ -312,7 +312,7 @@ function initSort() {
     new Sortable(listNode, {
         animation: prefersReducedMotion() ? 0 : 180, filter: startsAwayFromGrip, preventOnFilter: false, fallbackTolerance: 5,
         // AutoScroll starts listening before Sortable dispatches onStart.
-        onChoose() { configureDragScroll(this, listNode.parentElement); },
+        onChoose() { configureDragScroll(this, listNode.closest(LIST_PANE)); },
         forceAutoScrollFallback: true, scrollSensitivity: 80, scrollSpeed: 14, onUpdate: reorderList
     });
 }
@@ -349,7 +349,7 @@ function focusLevelPanel() {
 function selectLevel(id) {
     if (findLevel(id)?.kind !== ui.tab)
         return;
-    ui.listReturnY = scrollerOf(qs('#lw')).scrollTop;
+    ui.listReturnY = scrollerOf(qs(LIST_PANE)).scrollTop;
     ui.sel = id;
     ui.edit = 0;
     document.querySelectorAll('.lv.sel').forEach(c => c.classList.remove('sel'));
