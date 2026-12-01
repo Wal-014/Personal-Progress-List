@@ -47,17 +47,30 @@ test('phones and short screens scroll the page instead of the panes, so the head
     const pageMode = ({ parents }) => parents.some(parent => parent.selector === '@media (max-width: 900px), (max-height: 500px)');
     const rule = selector => blocks.find(block => block.selector === selector && pageMode(block));
     assert.ok(rule('.shell-content:has(.list-surface, .legacy-surface)')?.declarations.includes('height: auto'));
-    assert.ok(rule('.shell-main > .legacy-surface, .list-surface #lw, .list-surface .rcol, .legacy-surface > .wl')?.declarations.includes('overflow: visible'));
+    assert.ok(rule('.shell-main > .legacy-surface, .list-surface .lcol, .list-surface .rcol, .legacy-surface > .wl')?.declarations.includes('overflow: visible'));
     assert.ok(rule('.list-surface .split')?.declarations.includes('height: auto'));
     assert.ok(rule('html:has(.list-surface .rcol .level-action-bar)')?.declarations.some(value => value.startsWith('scroll-padding-block-end: calc(var(--level-action-height)')));
 });
 
-test('the Back to top button exists only on phones and short screens and steps aside for dialogs, the drawer and level actions', () => {
-    assert.ok(blocks.find(({ selector, parents }) => selector === '.back-top' && !parents.length)?.declarations.includes('display: none'));
-    const inPageMode = selector => blocks.find(block => block.selector === selector && block.parents.some(parent => parent.selector === '@media (max-width: 900px), (max-height: 500px)'));
-    const shown = inPageMode('.back-top:not([hidden])');
+test('on desktop the list controls and cards scroll together as one pane', () => {
+    const rule = selector => blocks.find(block => block.selector === selector && !block.parents.length)?.declarations ?? [];
+    assert.ok(rule('.shell-main > .legacy-surface, .list-surface .lcol, .list-surface .rcol, .legacy-surface > .wl').includes('overflow: auto'));
+    for (const { selector, declarations } of blocks)
+        if (/(?:^|[\s,])#lw\s*(?:,|$)/.test(selector))
+            assert.ok(!declarations.some(value => /^(?:overflow|max-height)/.test(value)), `${selector} must not scroll on its own`);
+});
+
+test('the Back to top button floats in every layout and steps aside for dialogs, the drawer and level actions', () => {
+    const base = selector => blocks.find(block => block.selector === selector && !block.parents.length);
+    const inMedia = (media, selector) => blocks.find(block => block.selector === selector && block.parents.some(parent => parent.selector === media));
+    const inPageMode = selector => inMedia('@media (max-width: 900px), (max-height: 500px)', selector);
+    assert.ok(base('.back-top')?.declarations.includes('display: none'));
+    const shown = base('.back-top:not([hidden])');
     assert.ok(shown?.declarations.includes('position: fixed') && shown.declarations.includes('width: 44px') && shown.declarations.includes('height: 44px'));
-    assert.ok(inPageMode('body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top')?.declarations.includes('display: none'));
+    assert.ok(base('body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top')?.declarations.includes('display: none'));
+    const desktop = '@media (width > 900px) and (height > 500px)';
+    assert.ok(inMedia(desktop, '.back-top:not([hidden])')?.declarations.some(value => /^right:.*--back-top-inset/.test(value)));
+    assert.ok(inMedia(desktop, '#lw')?.declarations.some(value => /^padding-block-end: calc\(44px/.test(value)), 'the last card must scroll clear of the button');
     assert.ok(inPageMode('body:has(.rcol.has .level-action-bar) .back-top')?.declarations.some(value => value.includes('var(--level-action-height)')));
 });
 

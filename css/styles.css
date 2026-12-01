@@ -1203,13 +1203,13 @@ dialog.modal::backdrop {
   color: var(--color-text-muted);
 }
 
-/* The extra padding lets the top-rank glows fade out inside the scroller; the negative inline margin keeps the cards where they were. */
-#lw {
-  max-height: max(calc(var(--space-48) * 3), calc(100dvh - var(--space-48) * 6));
-  overflow: auto;
-  margin-inline: -12px;
-  padding: 16px;
+/* The extra padding lets the top-rank glows and the focus rings fade out inside the scroller; the negative margin keeps the content in place. */
+.lcol {
+  margin: -4px -12px 0;
+  padding: 4px 12px 0;
 }
+
+#lw { padding: 16px 4px; }
 
 .rcol {
   position: sticky;
@@ -1424,7 +1424,7 @@ dialog.modal::backdrop {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  #lw, .rcol {
+  .rcol {
     position: static;
     max-height: none;
     overflow: visible;
@@ -5626,7 +5626,7 @@ input[type=checkbox]:checked::after {
   grid-template-rows: auto minmax(0, 1fr);
 }
 .shell-main > .list-surface, .shell-main > .legacy-surface, .list-surface .split > * { min-height: 0; }
-.shell-main > .legacy-surface, .list-surface #lw, .list-surface .rcol, .legacy-surface > .wl {
+.shell-main > .legacy-surface, .list-surface .lcol, .list-surface .rcol, .legacy-surface > .wl {
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -5657,10 +5657,10 @@ input[type=checkbox]:checked::after {
 .list-surface .lcol {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
 }
 .list-surface .mode-switch { justify-self: start; }
-.list-surface #lw, .list-surface .rcol { position: static; max-height: none; }
+.list-surface .rcol { position: static; max-height: none; }
 @media (max-width: 900px) {
   .list-surface .split:has(.rcol.has) .lcol { display: none; }
 }
@@ -5678,7 +5678,7 @@ input[type=checkbox]:checked::after {
   .shell-content:has(.list-surface, .legacy-surface) { height: auto; display: block; }
   .shell-main:has(> .list-surface, > .legacy-surface), .legacy-surface:has(> .wh + .wl) { display: block; }
   .list-surface .split { height: auto; }
-  .shell-main > .legacy-surface, .list-surface #lw, .list-surface .rcol, .legacy-surface > .wl { overflow: visible; }
+  .shell-main > .legacy-surface, .list-surface .lcol, .list-surface .rcol, .legacy-surface > .wl { overflow: visible; }
   html:has(.list-surface .rcol .level-action-bar) { scroll-padding-block-end: calc(var(--level-action-height) + var(--space-24)); }
 }
 
@@ -5694,29 +5694,37 @@ input[type=checkbox]:checked::after {
 }
 
 .back-top { display: none; }
+.back-top:not([hidden]) {
+  position: fixed;
+  right: calc(var(--space-16) + env(safe-area-inset-right));
+  bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--size-border) solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+}
+.back-top > .i { width: 22px; height: 22px; }
+.back-top:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none; }
 @media (max-width: 900px), (max-height: 500px) {
-  .back-top:not([hidden]) {
-    position: fixed;
-    right: calc(var(--space-16) + env(safe-area-inset-right));
-    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
-    z-index: 30;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: var(--size-border) solid var(--color-accent);
-    border-radius: 50%;
-    background: var(--color-surface);
-    color: var(--color-text);
-    box-shadow: var(--shadow-panel);
-    cursor: pointer;
-  }
-  .back-top > .i { width: 22px; height: 22px; }
-  .back-top:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   /* Clear the sticky level actions instead of covering their buttons. */
   body:has(.rcol.has .level-action-bar) .back-top { bottom: calc(var(--level-action-height) + var(--space-16)); }
-  body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none; }
+}
+@media (width > 900px) and (height > 500px) {
+  .back-top:not([hidden]) {
+    right: calc(var(--back-top-inset, 0px) + var(--space-32));
+    bottom: calc(var(--space-24) + var(--space-16));
+  }
+  /* Lets the last card scroll clear of the button. */
+  #lw { padding-block-end: calc(44px + var(--space-48)); }
 }
 
 .tag-manager h2 { display: flex; align-items: center; gap: var(--space-8); }

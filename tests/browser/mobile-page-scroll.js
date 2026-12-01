@@ -71,9 +71,13 @@ export default async function checkMobilePageScroll(page) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await show('classic');
     const desktop = await page.evaluate(() => {
-        const list = document.querySelector('#lw');
+        const list = document.querySelector('.lcol');
         list.scrollTop = 600;
-        return { pane: list.scrollTop, page: document.scrollingElement.scrollHeight <= innerHeight + 1, button: getComputedStyle(document.querySelector('#back-top')).display };
+        return { pane: list.scrollTop, page: document.scrollingElement.scrollHeight <= innerHeight + 1 };
     });
-    check(desktop.pane > 0 && desktop.page && desktop.button == 'none', 'desktop: the list no longer scrolls inside its pane, or the page or the button changed');
+    check(desktop.pane > 0 && desktop.page, 'desktop: the list no longer scrolls inside its pane, or the page scrolls');
+    for (const [tab, wishlist] of [['wish', true], ['stats', false]]) {
+        await show(tab, wishlist);
+        check(await page.evaluate(() => document.querySelector('#back-top').hidden), `desktop ${tab}: Back to top belongs to My Lists only`);
+    }
 }

@@ -18,7 +18,7 @@ function captureView() {
     const active = document.activeElement;
     const focused = active?.closest?.('[popover]') ? overlayOpener(active).selector : controlSelector(active);
     const isLevelList = isListTab(), sameTab = ui.renderedTab == ui.tab;
-    const oldList = sameTab ? qs('#lw') : null, oldPanel = sameTab ? qs('.rcol.has') : null;
+    const oldList = sameTab ? qs(LIST_PANE) : null, oldPanel = sameTab ? qs('.rcol.has') : null;
     // The hidden mobile list reports a scroll position of zero while detail is open.
     const listScrollTop = oldList?.getClientRects().length ? scrollerOf(oldList).scrollTop : sameTab ? ui.listReturnY : 0;
     ui.listReturnY = listScrollTop;
@@ -51,7 +51,7 @@ function syncDocumentAttributes() {
 function restoreScroll(view) {
     const { listScrollTop, detailScrollTop, contentSelector, contentScroll } = view;
     const shown = node => node?.getClientRects().length ? node : null;
-    for (const [pane, top] of [[shown(qs('#lw')), listScrollTop], [shown(qs('.rcol.has')), detailScrollTop], [qs(contentSelector), contentScroll]]) {
+    for (const [pane, top] of [[shown(qs(LIST_PANE)), listScrollTop], [shown(qs('.rcol.has')), detailScrollTop], [qs(contentSelector), contentScroll]]) {
         if (pane)
             scrollerOf(pane).scrollTop = top || 0;
     }

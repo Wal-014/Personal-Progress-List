@@ -31,8 +31,9 @@ test('panes apply and clear fades after redraw, scrolling and content resize', (
         querySelector: () => null,
         querySelectorAll: () => panes
     };
+    let buttonChecks = 0;
     const { app } = loadScripts(['js/utils.js', 'js/components/help-tip.js', 'js/events.js'], {
-        document, window: { addEventListener() {} },
+        document, window: { addEventListener() {} }, syncBackToTop: () => buttonChecks++,
         ResizeObserver: class {
             constructor(handler) { resize = handler; }
             observe(node) { observed.add(node); }
@@ -45,7 +46,7 @@ test('panes apply and clear fades after redraw, scrolling and content resize', (
         const classes = new Set();
         return {
             scrollTop: 0, scrollHeight: 300, clientHeight: 100, children: [{}], classes,
-            matches: selector => selector.includes('#lw'),
+            matches: selector => selector.split(', ').includes('.lcol'),
             classList: { toggle(name, enabled) { enabled ? classes.add(name) : classes.delete(name); } }
         };
     };
@@ -58,6 +59,7 @@ test('panes apply and clear fades after redraw, scrolling and content resize', (
     listPane.scrollTop = 100;
     listeners.get('scroll')({ target: listPane });
     assert.deepEqual(listPane.classes, new Set(['fade-top', 'fade-bottom']));
+    assert.equal(buttonChecks, 1, 'scrolling the list pane updates the Back to top button');
 
     listPane.scrollHeight = 200;
     resize();

@@ -155,12 +155,12 @@ const phoneList = () => {
 
 test('mobile Escape returns to the same card and remembered list scroll', async () => {
     const f = fixture(390);
-    f.nodes['#lw'] = phoneList();
+    f.nodes['.lcol'] = phoneList();
     f.app('ui.listReturnY = 4100');
     f.keydown('Escape', selector => selector === '.rcol.has' ? {} : null);
     await new Promise(setImmediate);
     assert.equal(f.app('ui.sel'), null);
-    assert.equal(f.nodes['#lw'].scrollTop, 4100);
+    assert.equal(f.nodes['.lcol'].scrollTop, 4100);
     assert.equal(f.focused.at(-1), 'c1');
 });
 
@@ -168,7 +168,7 @@ test('when the page scrolls instead of the panes, opening a level starts at the 
     const f = fixture(390);
     const page = f.document.scrollingElement = { scrollTop: 2300 };
     f.context.getComputedStyle = () => ({ overflowY: 'visible' });
-    f.nodes['#lw'] = phoneList();
+    f.nodes['.lcol'] = phoneList();
     f.nodes['.rcol'] = { classList: { toggle() {} }, dataset: {}, innerHTML: '', querySelector: () => null };
     f.app('ui.sel = null; selectLevel("c2")');
     assert.equal(f.app('ui.listReturnY'), 2300);
@@ -184,7 +184,7 @@ test('when the page scrolls, a redraw of the same screen keeps the page position
     const f = fixture(390);
     const page = f.document.scrollingElement = { scrollTop: 0 };
     f.context.getComputedStyle = () => ({ overflowY: 'visible' });
-    f.nodes['#lw'] = { scrollTop: 0, innerHTML: '', getClientRects: () => [{}] };
+    f.nodes['.lcol'] = { scrollTop: 0, innerHTML: '', getClientRects: () => [{}] };
     f.app("ui.sel = null; render()");
     page.scrollTop = 900;
     f.app('render()');

@@ -145,6 +145,20 @@ test('an open dropdown fits above the viewport edge, or above the edge of the di
     assert.equal(room(disclosure(250)), 0);
 });
 
+test('the list filters fit above the edge of the list pane while it scrolls on its own, and above the viewport edge while the page scrolls', () => {
+    const { app, context } = createApp();
+    context.innerHeight = 800;
+    const pane = { getBoundingClientRect: () => ({ bottom: 700 }) };
+    context.scrollingListPane = () => pane;
+    const inList = { querySelector: () => ({ getBoundingClientRect: () => ({ top: 300 }) }), closest: selector => selector == '.lcol' ? pane : null };
+    const elsewhere = { ...inList, closest: () => null };
+    const room = app('dropdownRoom');
+    assert.equal(room(inList), 388);
+    assert.equal(room(elsewhere), 488);
+    context.scrollingListPane = () => null;
+    assert.equal(room(inList), 488);
+});
+
 test('opening a dropdown inside a dialog caps its panel at the dialog edge', () => {
     const { context, listeners } = createApp();
     context.innerHeight = 800;

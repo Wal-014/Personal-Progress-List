@@ -13,6 +13,62 @@ const createApp = ({ reducedMotion = false } = {}) => {
     return { app, context, nodes, window, scrolls, focused, control };
 };
 
+/** A list pane that scrolls on its own, as on desktop; its right edge is 300px away from the right of a 1440px window. */
+const desktopPane = ({ nodes, context, scrolls }) => {
+    context.innerWidth = 1440;
+    context.getComputedStyle = () => ({ overflowY: 'auto' });
+    const pane = nodes['.lcol'] = { scrollTop: 0, scrollTo: options => scrolls.push(['pane', options]), getBoundingClientRect: () => ({ right: 1140 }) };
+    const styles = {};
+    nodes['#back-top'] = { hidden: true, style: { setProperty: (name, value) => { styles[name] = value; } } };
+    return { pane, styles };
+};
+
+test('on desktop the button follows the list pane: it shows once the controls are out of sight, in the corner of the pane', () => {
+    const fixture = createApp();
+    const { pane, styles } = desktopPane(fixture);
+    for (const [scrollTop, hidden] of [[0, true], [239, true], [240, false], [4000, false], [10, true]]) {
+        pane.scrollTop = scrollTop;
+        fixture.app('syncBackToTop()');
+        assert.equal(fixture.nodes['#back-top'].hidden, hidden, `at ${scrollTop}px`);
+    }
+    assert.deepEqual(styles, { '--back-top-inset': '300px' });
+});
+
+test('a pane that cannot scroll never shows the button, and the window position does not count while the pane scrolls', () => {
+    const fixture = createApp();
+    desktopPane(fixture);
+    fixture.window.scrollY = 5000;
+    fixture.app('syncBackToTop()');
+    assert.equal(fixture.nodes['#back-top'].hidden, true);
+});
+
+test('on phones the list column lets the page scroll, so the page position decides and the page goes back to the start', () => {
+    const fixture = createApp();
+    const { pane } = desktopPane(fixture);
+    fixture.context.document.scrollingElement = {};
+    fixture.context.getComputedStyle = () => ({ overflowY: 'visible' });
+    pane.scrollTop = 900;
+    fixture.window.scrollY = 100;
+    fixture.app('syncBackToTop()');
+    assert.equal(fixture.nodes['#back-top'].hidden, true);
+    fixture.window.scrollY = 900;
+    fixture.app('syncBackToTop()');
+    assert.equal(fixture.nodes['#back-top'].hidden, false);
+    fixture.app('backToTop()');
+    assert.deepEqual(JSON.parse(JSON.stringify(fixture.scrolls)), [{ top: 0, behavior: 'smooth' }]);
+});
+
+for (const [reducedMotion, behavior] of [[false, 'smooth'], [true, 'instant']])
+    test(`on desktop Back to top scrolls the list pane (${behavior}) and focuses its search without moving the page`, () => {
+        const fixture = createApp({ reducedMotion });
+        desktopPane(fixture);
+        fixture.nodes['#q'] = fixture.control('search');
+        fixture.nodes['#screen-title'] = fixture.control('title');
+        fixture.app('backToTop()');
+        assert.deepEqual(JSON.parse(JSON.stringify(fixture.scrolls)), [['pane', { top: 0, behavior }]]);
+        assert.deepEqual(JSON.parse(JSON.stringify(fixture.focused)), [['search', { preventScroll: true }]]);
+    });
+
 test('the Back to top button shows only once the page has scrolled past one screen', () => {
     const { app, nodes, window } = createApp();
     const button = nodes['#back-top'] = { hidden: true };

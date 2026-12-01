@@ -45,6 +45,7 @@ function zoomTimeline(factor) {
 
 function resizeOverlays() {
     syncDrawer();
+    syncBackToTop();
     if (viewing?.identity?.bio)
         updatePublicBio();
     const menu = qs('.pmenu:popover-open');
@@ -601,6 +602,8 @@ document.body.onsubmit = e => {
 function onPaneScroll({ target: pane }) {
     if (pane.matches?.(SCROLL_PANES))
         updateScrollFades(pane);
+    if (pane.matches?.(LIST_PANE))
+        syncBackToTop();
 }
 
 document.addEventListener('scroll', onPaneScroll, { capture: true, passive: true });
@@ -629,8 +632,6 @@ document.addEventListener('invalid', showInvalidField, true);
 function setListQuery(input) {
     ui.q = input.value.toLowerCase();
     renderList();
-    if (!ui.q)
-        scrollSel();
 }
 
 document.body.oninput = e => {
@@ -722,11 +723,12 @@ function accountRendered() {
 
 document.addEventListener('close', () => queueMicrotask(accountRendered), true);
 
-/** Room for an open dropdown panel down to the viewport edge, or to the edge of the dialog it scrolls in. */
+/** Room for an open dropdown panel down to the viewport edge, or to the edge of the dialog or list pane it scrolls in. */
 function dropdownRoom(disclosure) {
     const panelTop = disclosure.querySelector('.msp').getBoundingClientRect().top;
-    const dialogBottom = disclosure.closest('dialog .box')?.getBoundingClientRect().bottom ?? innerHeight;
-    return Math.max(0, Math.min(innerHeight, dialogBottom) - panelTop - 12);
+    const listPane = disclosure.closest(LIST_PANE) && scrollingListPane();
+    const scrollBox = disclosure.closest('dialog .box') || listPane;
+    return Math.max(0, Math.min(innerHeight, scrollBox?.getBoundingClientRect().bottom ?? innerHeight) - panelTop - 12);
 }
 
 /** Fits an open dropdown panel inside the viewport. */

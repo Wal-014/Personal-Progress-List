@@ -88,19 +88,35 @@ function shellPageTitle() {
     return `<div class=page-title><button data-act=tab data-v=home aria-label="${t('home')}" title="${t('home')}">${ICONS.navHome}</button>${wish ? `<button data-act=tab data-v=wish aria-label="${t('back2')}">${ICONS.actionBack}</button>` : ''}<h2 id=screen-title tabindex=-1>${icon}${escapeHtml(title)}</h2>${primary}</div>`;
 }
 
-/** The floating Back to top button shows once the page has scrolled past one screen. CSS keeps it to phones and short screens. */
+/** Roughly the height of the list controls: past it, they are out of sight. */
+const LIST_PANE_BACK_TOP = 240;
+
+/** The list pane when it scrolls on its own, or null when the page does the scrolling. */
+function scrollingListPane() {
+    const pane = qs(LIST_PANE);
+    return pane && scrollerOf(pane) == pane ? pane : null;
+}
+
+/**
+ * The floating Back to top button shows once the list pane has hidden its controls or the page has scrolled past one screen.
+ * Beside a list pane it sits in that pane's lower corner, so it follows the pane's right edge.
+ */
 function syncBackToTop() {
     const button = qs('#back-top');
     if (!button)
         return;
-    const hide = window.scrollY < innerHeight;
+    const pane = scrollingListPane();
+    const hide = pane ? pane.scrollTop < LIST_PANE_BACK_TOP : window.scrollY < innerHeight;
     if (button.hidden != hide)
         button.hidden = hide;
+    if (pane && !hide)
+        button.style.setProperty('--back-top-inset', innerWidth - pane.getBoundingClientRect().right + 'px');
 }
 
 function backToTop() {
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
-    (qs('#screen-title') || qs('#shell-menu'))?.focus({ preventScroll: true });
+    const pane = scrollingListPane();
+    (pane || window).scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    (pane ? qs('#q') : qs('#screen-title') || qs('#shell-menu'))?.focus({ preventScroll: true });
 }
 
 let notificationCount;
