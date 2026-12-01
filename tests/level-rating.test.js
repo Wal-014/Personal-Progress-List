@@ -27,7 +27,7 @@ test('a criterion is a score from 0 to 10 with one decimal, and an empty or inva
 
 test('the overall rating is the equal-weight mean of the four criteria, kept to its three exact decimals', () => {
     const { app } = createApp();
-    for (const [values, expected] of [[[8.1, 8.1, 8.1, 8.2], 8.125], [[0, 0, 0, 0], 0], [[10, 10, 10, 10], 10], [[0, 10, 0, 10], 5], [[1, 2, 3, 4], 2.5], [[0.1, 0.1, 0.1, 0.2], 0.125], [[9.9, 9.9, 9.9, 10], 9.925]])
+    for (const [values, expected] of [[[8.1, 8.1, 8.1, 8.2], 8.125], [[0.1, 0.2, 0.3, 0.1], 0.175], [[0, 0, 0, 0], 0], [[10, 10, 10, 10], 10], [[0, 10, 0, 10], 5], [[1, 2, 3, 4], 2.5], [[0.1, 0.1, 0.1, 0.2], 0.125], [[9.9, 9.9, 9.9, 10], 9.925]])
         assert.equal(app('overallRating')(scores(...values), {}), expected);
 });
 
