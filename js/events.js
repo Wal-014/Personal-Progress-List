@@ -622,6 +622,8 @@ function onPaneScroll({ target: pane }) {
 
 document.addEventListener('scroll', onPaneScroll, { capture: true, passive: true });
 window.addEventListener('scroll', () => syncBackToTop(), { passive: true });
+for (const type of ['wheel', 'pointerdown', 'keydown'])
+    document.addEventListener(type, () => stopBackToTop(), { capture: true, passive: true });
 
 const invalidForms = new WeakSet();
 

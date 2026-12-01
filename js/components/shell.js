@@ -106,16 +106,37 @@ function syncBackToTop() {
     if (!button)
         return;
     const pane = scrollingListPane();
-    const hide = pane ? pane.scrollTop < LIST_PANE_BACK_TOP : window.scrollY < innerHeight;
+    const top = pane ? pane.scrollTop : window.scrollY;
+    if (top <= 0)
+        stopBackToTop();
+    const hide = top < (pane ? LIST_PANE_BACK_TOP : innerHeight);
     if (button.hidden != hide)
         button.hidden = hide;
     if (pane && !hide)
         button.style.setProperty('--back-top-inset', innerWidth - pane.getBoundingClientRect().right + 'px');
 }
 
+let returningToTop = false;
+
+function scrollToTop() {
+    (scrollingListPane() || window).scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+}
+
+/** A redraw puts the screen back where it was, which cuts a return to the start short, so it goes on from there. */
+function resumeBackToTop() {
+    if (returningToTop)
+        scrollToTop();
+}
+
+/** The return is over: it arrived, or the user took over. */
+function stopBackToTop() {
+    returningToTop = false;
+}
+
 function backToTop() {
     const pane = scrollingListPane();
-    (pane || window).scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    returningToTop = true;
+    scrollToTop();
     (pane ? qs('#q') : qs('#screen-title') || qs('#shell-menu'))?.focus({ preventScroll: true });
 }
 
