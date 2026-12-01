@@ -5349,14 +5349,24 @@ input[type=checkbox]:checked::after {
 #fm .duration { grid-column: auto; }
 .duration-parts { grid-template-columns: minmax(0, 6.5ch) auto minmax(0, 4ch) auto minmax(0, 4ch); justify-content: start; }
 #fm .duration-parts input { padding-inline: 2px; }
-#fm .level-attempts, #fm .level-times, #fm .level-ranks {
+#fm .level-attempts, #fm .level-times {
   display: grid;
   grid-column: 1 / -1;
   gap: var(--space-12);
 }
 .level-attempts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .level-times { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
-.level-ranks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+/* Each field is as wide as its label and ? need, so a long label does not wrap and leave its ? apart from the text. */
+#fm .level-ranks {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-12) var(--space-8);
+}
+.level-ranks > div {
+  flex: 1 1 auto;
+  min-width: min(100%, 6.5rem);
+}
 .level-ranks > div:not([hidden]), .level-times > .duration {
   display: flex;
   flex-direction: column;
@@ -5372,6 +5382,8 @@ input[type=checkbox]:checked::after {
   color: var(--color-text);
   font: 700 1.25rem/1.3 var(--font-display);
 }
+/* Only the NLW chip, which cannot wrap, takes part in the field widths. */
+#fm .level-ranks output:not(#fm-nlw) { contain: inline-size; }
 #fm .level-totals output {
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
