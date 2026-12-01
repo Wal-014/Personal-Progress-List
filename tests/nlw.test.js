@@ -24,7 +24,7 @@ function createApp(responses = [SNAPSHOT]) {
             throw next;
         return { ok: next != null, json: async () => next };
     };
-    const { app } = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/nlw.js'], { fetch });
+    const { app } = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/nlw.js'], { fetch });
     return { app, requests, tier: level => JSON.parse(JSON.stringify(app('nlwTier')(level) ?? 'none')) };
 }
 

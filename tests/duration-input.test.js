@@ -4,8 +4,8 @@ import { loadScripts } from './load-scripts.js';
 
 function fixture() {
     const listeners = {}, document = { body: {}, listeners, addEventListener(type, handler) { listeners[type] = handler; } };
-    const { app } = loadScripts(['js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], {
-        ui: { lang: 'en' }, document, window: { addEventListener() {} },
+    const { app } = loadScripts(['js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], {
+        ui: { lang: 'en' }, document, window: { addEventListener() {} }, Event: class { constructor(type, options) { Object.assign(this, { type }, options); } },
         FormData: class extends URLSearchParams {
             constructor(form) { super(Object.entries(form.elements).map(([key, input]) => [key, input.value])); }
         }, deathsFromValues: () => ({})
@@ -14,7 +14,7 @@ function fixture() {
     for (const field of ['tN', 'tP', 'tPC'])
         for (const part of ['h', 'm', 's']) {
             const name = `${field}_${part}`;
-            form.elements[name] = { name, value: '', dataset: { duration: field }, form, setCustomValidity(message) { this.error = message; }, focus() { form.focused = name; }, select() { this.selectionStart = 0; this.selectionEnd = this.value.length; } };
+            form.elements[name] = { name, value: '', dataset: { duration: field }, form, setCustomValidity(message) { this.error = message; }, focus() { form.focused = name; }, dispatchEvent(event) { if (event.bubbles && event.type == 'input') document.body.oninput({ target: this }); }, select() { this.selectionStart = 0; this.selectionEnd = this.value.length; } };
         }
     for (const name of ['attN', 'attC', 'attT', 'tT', 'name', 'enj', 'lik'])
         form.elements[name] = { value: '' };
@@ -87,6 +87,9 @@ test('keyboard navigation, stepping and blur padding use delegated events', () =
     assert.equal(press('h', '1'), false);
     press('m', 'ArrowDown'); assert.equal(form.elements.tN_m.value, '0');
     press('m', 'ArrowUp'); assert.equal(form.elements.tN_m.value, '1');
+    form.elements.tN_s.value = ''; form.elements.tN_h.value = '2'; press('m', 'ArrowUp');
+    assert.equal(form.elements.tT.value, '02:02:00', 'an arrow recalculates like typing does');
+    form.elements.tN_h.value = '5';
     form.elements.tN_m.value = '59'; press('m', 'ArrowUp'); assert.equal(form.elements.tN_m.value, '59');
     document.listeners.focusout({ target: form.elements.tN_h }); assert.equal(form.elements.tN_h.value, '05');
     form.elements.tN_s.value = 'bad'; document.listeners.focusout({ target: form.elements.tN_s }); assert.equal(form.elements.tN_s.value, 'bad');

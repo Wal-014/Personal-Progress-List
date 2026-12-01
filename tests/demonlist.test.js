@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { emptyDurationFields, loadScripts } from './load-scripts.js';
 
 const response = (levels = [{ id: 999, ingame_id: 42, placement: 387, name: 'Collision' }]) => ({ ok: true, json: async () => ({ message: 'success', data: { levels } }) });
-const fixture = (extra = {}) => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/demonlist.js', 'js/api.js'], { localStorage: {}, ui: { lang: 'en' }, ...extra });
+const fixture = (extra = {}) => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/demonlist.js', 'js/api.js'], { localStorage: {}, ui: { lang: 'en' }, ...extra });
 
 test('downloads compact ID pairs once, reuses cache and forces refresh', async () => {
     let calls = 0;

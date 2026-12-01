@@ -7,7 +7,7 @@ const createApp = () => {
     let writes = 0;
     const localStorage = {};
     Object.defineProperty(localStorage, 'gdp', { get: () => localStorage.saved, set: value => { localStorage.saved = value; writes++; } });
-    const { context, app, load } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js'], { localStorage });
+    const { context, app, load } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js'], { localStorage });
     const setProfiles = profs => {
         context.profs = profs;
         app('store = { cur: Object.keys(profs)[0], profs }');

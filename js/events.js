@@ -179,7 +179,11 @@ const ACTIONS = {
     'ranking-metric': a => setRankingMetric(a.dataset.v),
     'ranking-order': () => setRankingOrder(),
     'ranking-all': () => setRankingAll(),
+    'compare-view': a => setCompareView(a.dataset.v),
     'compare-kind': a => setComparisonKind(a.dataset.v),
+    'estimate-own': (a, id) => chooseOwnEstimate(id),
+    'estimate-clear': () => clearEstimate(),
+    'estimate-page': a => setEstimatePage(+a.dataset.v),
     'compare-pick': (a, id) => pickComparisonLevel(id),
     'compare-option': (button, id) => {
         selectComparisonSlot(+button.dataset.v, id);
@@ -319,7 +323,7 @@ const ACTIONS = {
         levelSearch.f = { rated: 'all', rates: [], diffs: [] };
         changeLevelFilters();
     },
-    gdpick: a => chooseLevelResult(a.form, levelSearch.results[a.dataset.i], a.matches(':focus-visible')),
+    gdpick: a => (a.form.id == 'estimate-search' ? chooseEstimateResult : chooseLevelResult)(a.form, levelSearch.results[a.dataset.i], a.matches(':focus-visible')),
     wdel(a, id) {
         askConfirm(t('wconf')).then(ok => {
             if (!ok)
@@ -581,6 +585,9 @@ function handleBodyClick(e, confirmed = false) {
 document.body.onclick = e => handleBodyClick(e);
 document.body.onsubmit = e => {
     e.preventDefault();
+    // The estimator reacts to every change, so there is nothing to send.
+    if (['estimate-search', 'estimate-metrics'].includes(e.target.id))
+        return;
     if (e.target.id == 'af')
         return submitAuth(e.target);
     if (e.target.id == 'pf')
@@ -657,8 +664,12 @@ document.body.oninput = e => {
         updateOverallRating(e.target.form);
     if (e.target.id == 'tgq')
         renderTagSuggestions();
+    if (e.target.form?.id == 'estimate-metrics')
+        setEstimateMetrics(e.target.form);
     if (e.target.id == 'gdq')
         scheduleLevelSearch();
+    if (e.target.id == 'gdq' && e.target.form?.id == 'estimate-search')
+        renderEstimateOwnMatches(e.target.value);
     if (e.target.id == 'q')
         setListQuery(e.target);
 };

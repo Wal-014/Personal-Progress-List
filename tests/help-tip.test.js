@@ -13,7 +13,7 @@ function helpFixture({ width = 400, height = 600, anchor = { left: 20, top: 100,
         getAttribute: () => 'help-enj', getBoundingClientRect: () => anchor,
         closest: selector => selector == '.help-tip' ? button : null, contains: node => node === button
     };
-    const f = loadScripts(['js/utils.js', 'js/level-rating.js', 'js/i18n.js', 'js/components/help-tip.js'], {
+    const f = loadScripts(['js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/i18n.js', 'js/components/help-tip.js'], {
         ui: { lang: 'en' }, innerWidth: width, innerHeight: height,
         document: { getElementById: () => popover, querySelector: () => button }
     });

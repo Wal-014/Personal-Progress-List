@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
-const createApp = () => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/cloud-model.js'], { localStorage: {} });
+const createApp = () => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/cloud-model.js'], { localStorage: {} });
 const plain = value => {
     if (Array.isArray(value))
         return [...value].map(plain);
