@@ -120,6 +120,9 @@ function deathHistogram(deaths) {
     return barsHtml ? `<div class=hist>${barsHtml}</div><div class=ax>${axisHtml}</div>` : '';
 }
 
+/** More attempt and time figures than this make the section taller than its neighbours, so it takes the whole width. */
+const DETAIL_COLUMN_STATS = 4;
+
 function detail(level) {
     const recorded = value => value != null && (typeof value != 'string' || value.trim() !== '');
     const values = Object.fromEntries(['attN', 'attC', 'tN', 'tP', 'tPC'].map(key => [key, recorded(level[key]) ? level[key] : null]));
@@ -129,23 +132,27 @@ function detail(level) {
     const statCell = (key, value, className = '') => recorded(value) ? `<div class="st ${className}"><small>${t(key)}</small><b>${escapeHtml(value)}</b></div>` : '';
     const thumbnail = fullThumbUrl(level);
     const grid = body => body ? `<div class=grid>${body}</div>` : '';
-    const section = (key, body) => body ? `<details class=level-section open><summary>${t(key)}</summary>${body}</details>` : '';
+    const section = (key, body, wide) => body ? `<details class=${wide ? '"level-section wide"' : 'level-section'} open><summary>${t(key)}</summary>${body}</details>` : '';
     const link = safeUrl(level.link);
     const videoId = youtubeId(link);
     const histogram = deathHistogram(deaths);
+    const attempts = [
+        statCell('attN', values.attN), statCell('attC', values.attC), statCell('best', percentages.length ? `${bestPercent}% ×${deaths[bestPercent]}` : null),
+        statCell('tN', formatDuration(values.tN)), statCell('tP', formatDuration(values.tP)), statCell('tPC', formatDuration(values.tPC))
+    ].filter(Boolean);
     const sections = [
-        section('s3', grid(statCell('attN', values.attN) + statCell('attC', values.attC) + statCell('best', percentages.length ? `${bestPercent}% ×${deaths[bestPercent]}` : null) + statCell('tN', formatDuration(values.tN)) + statCell('tP', formatDuration(values.tP)) + statCell('tPC', formatDuration(values.tPC))) + grid(statCell('attT', totalAttempts(values), 'big') + statCell('tT', formatDuration(totalSeconds(values)), 'big'))),
+        section('s3', grid(attempts.join('')) + grid(statCell('attT', totalAttempts(values), 'big') + statCell('tT', formatDuration(totalSeconds(values)), 'big')), attempts.length > DETAIL_COLUMN_STATS),
         section('s4', grid(statCell('date', recorded(level.date) ? formatDate(level.date) : null)) + (videoId ? `<a class=yt target=_blank rel=noopener href="${escapeHtml(link)}"><img src="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt=""><span>${ICONS.actionPlay}</span></a>` : link ? `<p><a class=level-link target=_blank rel=noopener href="${escapeHtml(link)}">${ICONS.actionPlay} ${t('link')}</a></p>` : '')),
         section('s5', grid((recorded(level.enj) ? `<div class=st><small>${t('enj')}</small>${meter(level.enj)}</div>` : '') + ratingDetail(level))),
-        section('sh', `${(level.tags || []).map(tagFilterChip).join('')}${recorded(level.notes) ? `<p class=level-notes>${escapeHtml(level.notes)}</p>` : ''}`),
-        section('dh', histogram)
+        section('sh', `${(level.tags || []).map(tagFilterChip).join('')}${recorded(level.notes) ? `<p class=level-notes>${escapeHtml(level.notes)}</p>` : ''}`, recorded(level.notes)),
+        section('dh', histogram, true)
     ].join('');
     const fact = (label, value) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
     const identity = fact(t('creator'), orDash(level.creator)) + fact('ID', orDash(level.levelId)) + fact(t('diff'), difficultyLabel(level));
     const externalRank = level.ar?.s == 'r' && level.ar.p == null ? t('listRankListed') : aredlTopValue(level.ar);
     const ranks = fact(level.kind == 'platform' ? 'AREPL' : 'AREDL', externalRank) + (level.kind == 'platform' ? '' : fact('GDL', level.gdl == null ? '—' : '#' + level.gdl))
         + `<div><dt>NLW</dt><dd id=nlw-detail>${nlwReadout(level)}</dd></div>`;
-    return `<div class=box>${thumbnail ? `<div class=hero data-th="${escapeHtml(thumbnail)}" data-th-small="${escapeHtml(thumbUrl(level))}"></div>` : ''}<h2 id=level-panel-heading tabindex=-1>${escapeHtml(level.name)}</h2>
+    return `<div class="box level-detail">${thumbnail ? `<div class=hero data-th="${escapeHtml(thumbnail)}" data-th-small="${escapeHtml(thumbUrl(level))}"></div>` : ''}<h2 id=level-panel-heading tabindex=-1>${escapeHtml(level.name)}</h2>
 <div class=level-identity><dl>${identity}</dl></div><dl class=detail-ranks>${ranks}</dl>
 <div${sections ? ' class=dgrid' : ''}>${sections || `<p class=by>${t('noAdditionalDetails')}</p>`}
 </div><div class="dgb level-action-bar"><button type=button data-act=lvclose>${t('close')}</button> ${canEdit() ? `<button type=button class=blue data-act=edit data-id="${escapeHtml(level.id)}">${ICONS.actionEdit} ${t('edit')}</button>` : ''}</div></div>`;

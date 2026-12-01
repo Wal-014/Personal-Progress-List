@@ -93,9 +93,16 @@ for (const publicView of [false, true]) {
         }
     });
 
+    test(`detail gives half the width to short attempt figures and to tags without notes in ${mode} mode`, () => {
+        for (const [fields, wide] of [[{ attN: 1, attC: 2, tN: 3, tP: 4 }, false], [{ attN: 1, attC: 2, tN: 3, tP: 4, tPC: 5 }, true], [{ tags: ['A'] }, false], [{ tags: ['A'], notes: 'Note' }, true], [{ date: '2026-01-02' }, false], [{ enj: 5 }, false]])
+            assert.equal(/class="level-section wide"/.test(drawDetail(fields)), wide, JSON.stringify(fields));
+    });
+
     test(`detail keeps every section for a fully recorded level in ${mode} mode`, () => {
         const html = drawDetail({ attN: 12, attC: 3, tN: 60, tP: 120, tPC: 180, date: '2026-01-02', link: 'https://youtu.be/Ab_12-cDef3', enj: 8, lik: 3.5, tags: ['Recorded'], notes: 'A recorded note', deaths: { 63: 2, 90: 1 } });
-        assert.equal((html.match(/<details class=level-section open>/g) || []).length, 5);
+        assert.deepEqual([...html.matchAll(/<details class="?(level-section(?: wide)?)"? open><summary>([^<]+)/g)].map(([, name, label]) => [label.replace('&amp;', '&'), name.endsWith('wide')]), [
+            [app("t('s3')"), true], ['Completion', false], ['Rating', false], ['Tags & notes', true], ['Deaths per percent', true]
+        ], 'the sections keep their order and the tall or wide ones take the whole width');
         for (const label of [app("t('s3')"), 'Completion', 'Rating', 'Tags & notes', 'Deaths per percent'])
             assert.ok(html.includes(`<summary>${label}</summary>`), label);
         for (const text of ['<small>Total attempts</small><b>15</b>', '<small>Total time</small><b>0h 6m 0s</b>', 'Copy or StartPos playtime', '90% ×1', 'A recorded note', 'class=yt', 'class=hist'])

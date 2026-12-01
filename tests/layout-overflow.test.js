@@ -131,6 +131,18 @@ test('external rank fields size to their label and help button, so a long label 
     assert.ok(rule('#fm .level-ranks output:not(#fm-nlw)').includes('contain: inline-size'));
 });
 
+test('the level details follow the width of their panel, with a compact thumbnail and a capped 16:9 video', () => {
+    const base = selector => blocks.find(block => block.selector === selector && !block.parents.length)?.declarations ?? [];
+    const inPanel = (minimum, selector) => blocks.find(block => block.selector === selector && block.parents.some(parent => parent.selector === `@container level-panel (width >= ${minimum})`))?.declarations ?? [];
+    assert.ok(blocks.some(({ selector, parents, declarations }) => selector === '.rcol' && !parents.length && declarations.includes('container: level-panel / inline-size')));
+    assert.ok(base('.box .hero').includes('height: clamp(100px, 30cqi, 120px)'));
+    assert.ok(inPanel('28rem', '.level-detail > .hero').includes('aspect-ratio: 16 / 9'));
+    assert.ok(inPanel('34rem', '.level-detail > .dgrid:has(> .level-section ~ .level-section)').includes('grid-template-columns: repeat(2, minmax(0, 1fr))'));
+    assert.ok(inPanel('34rem', '.level-detail .level-section.wide, .level-detail .level-section:nth-child(odd of :not(.wide)):nth-last-child(1 of :not(.wide))').includes('grid-column: 1 / -1'));
+    assert.ok(base('.yt').includes('max-width: 18rem'));
+    assert.ok(base('.yt img').includes('aspect-ratio: 16 / 9') && base('.yt img').includes('object-fit: cover'));
+});
+
 test('dropdown panels float over the form in every context instead of pushing it down', () => {
     const positioned = blocks.filter(({ selector, declarations }) => /\.msp\b/.test(selector) && declarations.some(value => value.startsWith('position:')));
     assert.ok(positioned.length);
