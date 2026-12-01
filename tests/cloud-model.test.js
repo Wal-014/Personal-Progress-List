@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
-const createApp = () => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/cloud-model.js'], { localStorage: {} });
+const createApp = () => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/cloud-model.js'], { localStorage: {} });
 const plain = value => {
     if (Array.isArray(value))
         return [...value].map(plain);
@@ -14,7 +14,8 @@ const empty = () => ({ ratingScale: 10, firstStepsRetired: true, levels: [], ord
 const level = (fields = {}) => ({
     id: 'n1', name: 'Étoile 星 🎮', kind: 'classic', levelId: '123456', creator: 'Creator',
     diff: 'Extreme Demon', rating: 'mythic', attN: 0, attC: 123, tN: 456, tP: 789, tPC: 10,
-    date: '2026-11-11', link: 'https://example.com/video', enj: 2.5, lik: 0,
+    date: '2026-11-11', link: 'https://example.com/video', enj: 2.5, lik: 8.125,
+    gameplay: 8.1, creativity: 8.1, song: 8.1, decoration: 8.2,
     notes: '  Private notes\n第二行  ', tags: ['Focus', '星'], deaths: { 0: 0, 43: 7, 100: 1 },
     ar: { s: 'r', p: 42 }, gdl: 387, ...fields
 });
@@ -50,7 +51,8 @@ test('profileRows maps every level field and keeps private notes in their own ro
             id: 'n1', name: 'Étoile 星 🎮', kind: 'classic', level_id: 123456, creator: 'Creator',
             difficulty: 'Extreme Demon', rating: 'mythic', attempts_normal: 0, attempts_copy: 123,
             time_normal: 456, time_practice: 789, time_practice_copy: 10, completed_on: '2026-11-11',
-            video_url: 'https://example.com/video', enjoyment: 2.5, liking: 0,
+            video_url: 'https://example.com/video', enjoyment: 2.5, liking: 8.125,
+            rating_gameplay: 8.1, rating_creativity: 8.1, rating_song: 8.1, rating_decoration: 8.2,
             deaths: { 0: 0, 43: 7, 100: 1 }, aredl_status: 'r', aredl_position: 42, gdl_position: 387
         }
     });
@@ -68,7 +70,7 @@ test('profileRows normalizes missing and empty level values without losing zeroe
             id: 'empty', name: null, kind: null, level_id: null, creator: null, difficulty: null,
             rating: null, attempts_normal: null, attempts_copy: null, time_normal: null,
             time_practice: null, time_practice_copy: null, completed_on: null, video_url: null,
-            enjoyment: null, liking: null, deaths: {}, aredl_status: null, aredl_position: null, gdl_position: null
+            enjoyment: null, liking: null, rating_gameplay: null, rating_creativity: null, rating_song: null, rating_decoration: null, deaths: {}, aredl_status: null, aredl_position: null, gdl_position: null
         });
         assert.equal(rows.has('level_notes:empty'), false);
     }
@@ -187,7 +189,7 @@ test('rowsProfile supplies the exact level field set, empty notes and missing co
             ...empty(), levels: [{
                 id: 'n', kind: 'platform', name: 'Sparse', levelId: null, creator: null, diff: null,
                 rating: null, attN: null, attC: null, tN: null, tP: null, tPC: null, date: null,
-                link: null, enj: null, lik: null, gdl: null, notes: '', tags: [], deaths: {}, ar: { s: null, p: null }
+                link: null, enj: null, lik: null, gameplay: null, creativity: null, song: null, decoration: null, gdl: null, notes: '', tags: [], deaths: {}, ar: { s: null, p: null }
             }]
         }, settings: null
     });
@@ -264,7 +266,8 @@ test('250 seeded profiles round-trip after defaults and normalize randomly missi
             attN: choose([null, 0, 1000000000]), attC: choose([null, 0, 17]),
             tN: choose([null, 0, 12345]), tP: choose([null, 0, 42]), tPC: choose([null, 0, 60]),
             date: choose([null, '2026-11-11']), link: choose([null, 'https://example.com/🎮']),
-            enj: choose([null, 0, 2.5, 10]), lik: choose([null, 0, 2.5, 10]), notes: choose(['', '星\n  Notes  ']),
+            enj: choose([null, 0, 2.5, 10]), lik: choose([null, 0, 2.5, 10]), gameplay: choose([null, 0, 8.1]), creativity: choose([null, 8.1, 10]),
+            song: choose([0, 8.1]), decoration: choose([0, 8.2]), notes: choose(['', '星\n  Notes  ']),
             tags: Array.from({ length: Math.floor(random() * 7) }, () => choose(tagNames)),
             deaths: random() < 0.5 ? {} : { 0: 0, [Math.floor(random() * 100) + 1]: Math.floor(random() * 100) },
             ar: choose([{ s: null, p: null }, { s: 'n', p: null }, { s: 'p', p: null }, { s: 'r', p: 1 }])
@@ -292,7 +295,7 @@ test('250 seeded profiles round-trip after defaults and normalize randomly missi
         assert.deepEqual(plain(source), before, `sample ${sample} was mutated`);
         const sparse = structuredClone(source);
         for (const entry of sparse.levels) {
-            for (const field of ['levelId', 'creator', 'diff', 'rating', 'attN', 'attC', 'tN', 'tP', 'tPC', 'date', 'link', 'enj', 'lik']) {
+            for (const field of ['levelId', 'creator', 'diff', 'rating', 'attN', 'attC', 'tN', 'tP', 'tPC', 'date', 'link', 'enj', 'lik', 'gameplay', 'creativity']) {
                 if (entry[field] === null && random() < 0.5)
                     delete entry[field];
             }
@@ -447,6 +450,15 @@ test('mergeRow ignores all server columns, including when one side is null', () 
     for (const [local, remote] of [[{ value: 1, ...server }, null], [null, { value: 1, ...server }]])
         assert.deepEqual(plain(merge({ value: 0 }, local, remote)), { row: { value: 1 }, conflicts: [] });
     assert.deepEqual(plain(merge({ value: 0 }, null, null)), { row: null, conflicts: [] });
+});
+
+test('criteria edited on two devices merge field by field and the overall rating follows the merged criteria', () => {
+    const { app, context } = createApp(), merge = app('mergeRow');
+    const row = fields => ({ id: 'n1', name: 'L', kind: 'classic', liking: 8, rating_gameplay: 8, rating_creativity: 8, rating_song: 8, rating_decoration: 8, ...fields });
+    const merged = merge(row(), row({ rating_gameplay: 9, liking: 8.25 }), row({ rating_song: 6, liking: 7.5 })).row;
+    context.merged = [{ table: 'levels', row: merged }];
+    app('profile = rowsProfile(merged).profile; ensureProfileDefaults()');
+    assert.deepEqual(['gameplay', 'creativity', 'song', 'decoration', 'lik'].map(field => app('profile.levels[0]')[field]), [9, 8, 6, 8, 7.75]);
 });
 
 test('server decimal ratings remain numbers and are never converted as legacy profiles', () => {

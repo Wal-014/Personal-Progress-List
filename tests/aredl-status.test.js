@@ -17,7 +17,7 @@ function formFixture(lang = 'en') {
         FormData: class extends URLSearchParams { constructor(form) { super(form.entries); } },
         render() {}, closeModal() {}, scrollSel() {}, renderTagSuggestions() {}
     });
-    f.load(['js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/levels.js', 'js/components/search.js', 'js/events.js']);
+    f.load(['js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js', 'js/events.js']);
     f.app('profile = emptyProfile()');
     f.app('ui.lang = ' + JSON.stringify(lang));
     return { ...f, nodes };
@@ -124,7 +124,7 @@ test('only details show external ranks, including pending, missing and escaped p
 });
 
 function fixture(extra = {}) {
-    return loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/sheet.js', 'js/gd.js', 'js/demonlist.js', 'js/api.js', 'js/ranking-sync.js'], {
+    return loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/sheet.js', 'js/gd.js', 'js/demonlist.js', 'js/api.js', 'js/ranking-sync.js'], {
         localStorage: { gar: JSON.stringify(lists) }, ui: { lang: 'en' }, store: { cur: 'p1' }, cloudUser: null, cloudSession: null,
         renderRankingStatus() {}, ...extra
     });

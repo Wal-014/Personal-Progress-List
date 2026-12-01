@@ -391,7 +391,7 @@ function saveLevel(form) {
         form.reportValidity();
         return;
     }
-    Object.assign(level, fields);
+    Object.assign(level, fields, { lik: overallRating(fields, level) });
     if (!old)
         profile.levels.push(level);
     matchWithAredl([level]);
@@ -653,6 +653,8 @@ document.body.oninput = e => {
         e.target.setCustomValidity(fieldError(e.target.name, e.target.value));
     if (e.target.form?.id == 'fm' && (/^(?:attC|attN|t(?:N|P|PC)_[hms])$/.test(e.target.name)))
         updateTotals(e.target.form);
+    if (e.target.dataset.ratingPart != null)
+        updateOverallRating(e.target.form);
     if (e.target.id == 'tgq')
         renderTagSuggestions();
     if (e.target.id == 'gdq')

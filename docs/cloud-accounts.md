@@ -85,7 +85,11 @@ erDiagram
     date completed_on
     text video_url
     numeric enjoyment
-    numeric liking
+    numeric liking "overall rating"
+    numeric rating_gameplay
+    numeric rating_creativity
+    numeric rating_song
+    numeric rating_decoration
     jsonb deaths "percent to count"
   }
   LEVEL_NOTES {
@@ -153,7 +157,8 @@ How the app's fields map to columns:
 |---|---|---|
 | level `levelId`, `diff`, `ar.s`, `ar.p` | `level_id`, `difficulty`, `aredl_status`, `aredl_position` | The name, ID, creator, difficulty, rating and AREDL fields are metadata the app looks up from GDHistory, the AREDL and the community sheet; they stay on the user's row because they are a per-user cache that the app refreshes itself, not data users may write for everyone. |
 | level `attN`, `attC`, `tN`, `tP`, `tPC` | `attempts_normal`, `attempts_copy`, `time_normal`, `time_practice`, `time_practice_copy` | Times are seconds. |
-| level `date`, `link`, `enj`, `lik` | `completed_on` (date), `video_url`, `enjoyment`, `liking` | |
+| level `date`, `link`, `enj`, `lik` | `completed_on` (date), `video_url`, `enjoyment`, `liking` | `lik` is the overall level rating: the mean of the four criteria below once all are scored, or the single rating saved before they existed. |
+| level `gameplay`, `creativity`, `song`, `decoration` | `rating_gameplay`, `rating_creativity`, `rating_song`, `rating_decoration` | Nullable level rating criteria; a missing one never counts as 0. |
 | level `gdl` | `gdl_position` | Nullable classic Global Demonlist position, matched by Geometry Dash ID and refreshed independently of AREDL. Integer 1 through 100000. |
 | level `notes` | `level_notes.notes` | A separate table so public profiles can be served by RLS without ever exposing notes. |
 | level `tags` | `level_tags` rows, `position` = index in the array | A tag is identified by its name, as in the app. |
@@ -166,7 +171,7 @@ Every column has a check constraint:
 - allowed values for `kind`, `difficulty`, `rating`, `status`, `aredl_status`, `lang` and `theme`, written as `check (… in (…))` rather than enum types, so a new value is a one-line migration;
 - `#rrggbb` colours, `http(s)` video links, positive Geometry Dash level IDs, and IDs in the order arrays matching the app's ID format;
 - lengths: names and creators 100, notes 5,000, display names 40, biographies 300, tag names 40;
-- ranges: attempts and seconds 0-1,000,000,000, enjoyment and liking 0 to 10 with one decimal, wishlist progress 0-100, tag position on a level 0-49;
+- ranges: attempts and seconds 0-1,000,000,000, enjoyment and the four rating criteria 0 to 10 with one decimal, liking 0 to 10 with three, wishlist progress 0-100, tag position on a level 0-49;
 - deaths as an object of percentages 0-100 with whole, non-negative counts;
 - usernames `^[a-z0-9_]{3,20}$`, unique, and countries as two capital letters.
 

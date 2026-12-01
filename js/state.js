@@ -162,6 +162,7 @@ function ensureProfileDefaults() {
     profile.wishlists = profile.wishlists || [];
     fixIds(profile.levels, 'n');
     profile.levels.forEach(l => l.deaths = cleanDeaths(l.deaths));
+    const scoresChanged = profile.levels.filter(cleanLevelRating).length > 0;
     fixIds(profile.wishlists, 'w');
     profile.wishlists.forEach(w => {
         fixIds(w.items, 'i');
@@ -190,7 +191,7 @@ function ensureProfileDefaults() {
             }
         }
     }
-    if (tagsChanged || ratingsChanged || firstStepsChanged)
+    if (tagsChanged || ratingsChanged || scoresChanged || firstStepsChanged)
         save();
 }
 

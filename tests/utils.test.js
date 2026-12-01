@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
-const { app } = loadScripts(['js/config.js', 'js/utils.js']);
+const { app } = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js']);
 
 test('escapeHtml escapes every HTML-significant character', () => {
     assert.equal(app('escapeHtml')(`<a href="x" title='y'>&</a>`), '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;&lt;/a&gt;');
@@ -24,7 +24,7 @@ test('duration display retains its existing format', () => {
 });
 
 test('levelLabel returns the localized singular only for one level', () => {
-    const { app, context } = loadScripts(['js/i18n.js', 'js/utils.js'], { ui: {} });
+    const { app, context } = loadScripts(['js/i18n.js', 'js/utils.js', 'js/level-rating.js'], { ui: {} });
     for (const [lang, singular, plural] of [['en', 'Level', 'Levels'], ['es', 'Nivel', 'Niveles']]) {
         context.ui.lang = lang;
         const levelLabel = app('levelLabel');
@@ -51,8 +51,8 @@ test('saved appearance preferences normalize independently', () => {
 
 test('prefersReducedMotion reads the reduced-motion media query and tolerates a missing matchMedia', () => {
     const queries = [];
-    const { app: withMedia } = loadScripts(['js/utils.js'], { matchMedia: query => (queries.push(query), { matches: true }) });
+    const { app: withMedia } = loadScripts(['js/utils.js', 'js/level-rating.js'], { matchMedia: query => (queries.push(query), { matches: true }) });
     assert.equal(withMedia('prefersReducedMotion()'), true);
     assert.deepEqual(queries, ['(prefers-reduced-motion: reduce)']);
-    assert.equal(loadScripts(['js/utils.js']).app('prefersReducedMotion()'), undefined);
+    assert.equal(loadScripts(['js/utils.js', 'js/level-rating.js']).app('prefersReducedMotion()'), undefined);
 });

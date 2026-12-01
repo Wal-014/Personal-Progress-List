@@ -4,8 +4,8 @@ import { loadScripts } from './load-scripts.js';
 
 const createApp = () => {
     const document = { body: {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
-    const { app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/state.js', 'js/components/faces.js', 'js/components/help-tip.js',
-        'js/components/empty-list.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/levels.js'], { localStorage: {}, document, window: { addEventListener() {} } });
+    const { app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/state.js', 'js/components/faces.js', 'js/components/help-tip.js',
+        'js/components/empty-list.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], { localStorage: {}, document, window: { addEventListener() {} } });
     app(`store = { cur: 'p', profs: { p: { name: 'P', color: '#ffe94d', data: emptyProfile() } } }; profile = store.profs.p.data; ui.tab = 'classic'; ui.lang = 'en';
         profile.levels = [
             { id: 'a', kind: 'classic', name: 'Bravo', diff: 'Hard Demon', rating: 'epic', tags: ['Fluked'] },
