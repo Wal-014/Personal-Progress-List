@@ -21,7 +21,7 @@ function fixture(width = 1366) {
     ], {
         document, innerWidth: width, CSS: { escape: String }, window: { addEventListener() {} },
         localStorage: {}, FormData: class extends URLSearchParams { constructor(form) { super(form.entries); } },
-        sharedShell: screen => screen, askConfirm: async () => true, syncDrawer() {}, syncBackToTop() {}, resumeBackToTop() {}, initWishlistSort() {},
+        sharedShell: screen => screen, askConfirm: async () => true, syncDrawer() {}, syncBackToTop() {}, finishBackToTop() {}, initWishlistSort() {},
         getComputedStyle: () => ({ overflowY: 'auto' }),
         matchWithAredl() {}, matchWithDemonlist() {}, closeModal() {}, showToast() {}
     });
