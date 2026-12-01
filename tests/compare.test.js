@@ -5,7 +5,7 @@ import { loadScripts } from './load-scripts.js';
 function compareApp(nodes = new Map()) {
     const document = { body: {}, addEventListener() {}, querySelector: selector => nodes.get(selector) ?? null, querySelectorAll: () => [] };
     const files = ['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/empty-list.js', 'js/components/help-tip.js', 'js/nlw.js',
-        'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/rankings.js', 'js/components/compare.js', 'js/components/estimate-screen.js', 'js/components/compare-screen.js',
+        'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/rankings.js', 'js/components/compare.js', 'js/components/estimate-place.js', 'js/components/estimate-screen.js', 'js/components/compare-screen.js',
         'js/components/stats.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/events.js'];
     const loaded = loadScripts(files, { localStorage: {}, document, window: { addEventListener() {}, scrollTo() {} } });
     loaded.app('profile = emptyProfile(); ui.lang = "en"; ui.tab = "compare"');

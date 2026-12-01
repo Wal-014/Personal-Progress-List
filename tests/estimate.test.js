@@ -71,13 +71,13 @@ test('every reference is reachable exactly once through the closest, higher and 
 function screen() {
     const nodes = {}, focused = [], requests = [];
     const node = id => nodes[id] = { id, value: '', textContent: '', innerHTML: '', hidden: false, dataset: {}, classList: { toggle() {} }, setCustomValidity() {}, focus(options) { focused.push([id, options]); } };
-    for (const id of ['#estimate-status', '#estimate-results', '#estimate-own', '.estimate-body', '#gdq', '#gdr', '#gdm', '.gdclr', '[data-act=estimate-clear]'])
+    for (const id of ['#estimate-status', '#estimate-results', '#estimate-placing', '#estimate-own', '.estimate-body', '#gdq', '#gdr', '#gdm', '.gdclr', '[data-act=estimate-clear]'])
         node(id);
     nodes['#app'] = { contains: () => false };
     const document = { body: {}, addEventListener() {}, querySelector: selector => nodes[selector] ?? null, querySelectorAll: () => [] };
     const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/demonlist.js', 'js/api.js', 'js/sheet.js', 'js/relay.js', 'js/gd.js', 'js/components/faces.js', 'js/components/empty-list.js',
         'js/components/help-tip.js', 'js/components/duration-input.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js',
-        'js/components/rankings.js', 'js/components/compare.js', 'js/components/estimate-screen.js', 'js/components/compare-screen.js', 'js/components/stats.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/events.js'], {
+        'js/components/rankings.js', 'js/components/compare.js', 'js/components/estimate-place.js', 'js/components/estimate-screen.js', 'js/components/compare-screen.js', 'js/components/stats.js', 'js/components/level-form-guard.js', 'js/render.js', 'js/events.js'], {
         document, localStorage: {}, clearTimeout, setTimeout: () => 1, window: { addEventListener() {}, scrollTo() {} }, fetch: url => { requests.push(url); return Promise.reject(Error('offline test')); }
     });
     app(`profile = emptyProfile(); ui.lang = 'en'; ui.tab = 'compare'; ui.compareView = 'estimate'; levelSearch = { ...emptyLevelSearch(), f: { rated: 'all', rates: [], diffs: [] } };
@@ -99,7 +99,7 @@ test('a target already in the profile reuses its record, is left out of the refe
         assert.match(html, /class="obj estimate-target"/);
         assert.match(html, /Classic · #5 · ID 104/);
         assert.match(html, /<dt>Total attempts<\/dt><dd>5,?000<\/dd>.*<dt>Total time<\/dt><dd>5h 0m 0s<\/dd>/);
-        assert.doesNotMatch(html, /<form/);
+        assert.doesNotMatch(html, /id=estimate-metrics/);
         assert.deepEqual(references(html).map(([name]) => name), ['&lt;Unplaced&gt;', 'Level 5', 'Level 3', 'Level 6', 'Level 7']);
     }
 });
@@ -272,12 +272,15 @@ test('switching the view redraws the screen once and forgets the target slot', (
     assert.equal(f.app('ui.comparison.target'), null);
 });
 
-test('typing a figure updates the results at once', () => {
+test('typing a figure updates the results and the place at once', () => {
     const f = screen();
     f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' })");
     const form = f.form('5000', ['5', '0', '0']);
     f.document.body.oninput({ target: { name: 'attempts', value: '5000', dataset: {}, form } });
     assert.equal(references(f.nodes['#estimate-results'].innerHTML).length, 5);
+    assert.match(f.nodes['#estimate-placing'].innerHTML, /id=estimate-place/);
+    f.document.body.oninput({ target: { name: 'attempts', value: '', dataset: {}, form: f.form('', ['5', '0', '0']) } });
+    assert.equal(f.nodes['#estimate-placing'].innerHTML, '', 'nothing to place without an estimate');
 });
 
 test('a public profile can use the estimator with its own levels', () => {

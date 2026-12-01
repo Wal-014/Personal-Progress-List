@@ -44,6 +44,12 @@ function estimateGroups(references, target) {
     };
 }
 
+/** The ranks of the closest references: the span they cover and the one of the most similar level, or null when none is ranked. */
+function suggestedPosition(closest, ranks) {
+    const found = closest.map(({ level }) => ranks.get(level.id)).filter(Boolean);
+    return found.length ? { position: found[0], from: Math.min(...found), to: Math.max(...found) } : null;
+}
+
 /** Page 0 holds the closest references, positive pages go through the higher ones and negative pages through the lower ones. */
 function estimatePage(groups, page) {
     if (!page)
