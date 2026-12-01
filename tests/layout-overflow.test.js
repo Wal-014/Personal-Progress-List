@@ -111,6 +111,13 @@ test('a help button keeps clear of the field under its label', () => {
     assert.ok(-vertical < 4, 'the hit ring must stay inside the 4px gap');
 });
 
+test('external rank fields size to their label and help button, so a long label does not wrap away from its ?', () => {
+    const rule = selector => blocks.find(block => block.selector === selector && !block.parents.length)?.declarations ?? [];
+    assert.ok(rule('#fm .level-ranks').includes('display: flex') && rule('#fm .level-ranks').includes('flex-wrap: wrap'));
+    assert.ok(rule('.level-ranks > div').includes('flex: 1 1 auto'));
+    assert.ok(rule('#fm .level-ranks output:not(#fm-nlw)').includes('contain: inline-size'));
+});
+
 test('dropdown panels float over the form in every context instead of pushing it down', () => {
     const positioned = blocks.filter(({ selector, declarations }) => /\.msp\b/.test(selector) && declarations.some(value => value.startsWith('position:')));
     assert.ok(positioned.length);
