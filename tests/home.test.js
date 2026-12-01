@@ -215,6 +215,26 @@ test('Home keeps the page position when it is redrawn and starts at the top when
     assert.equal(page.scrollTop, 0);
 });
 
+test('a redraw of Compare keeps the place in its own list, which fades at its edges like the other scroll panes', () => {
+    const { app, context, root } = homeApp();
+    const list = { scrollTop: 0 };
+    context.getComputedStyle = () => ({ overflowY: 'auto' });
+    context.document.querySelector = selector => selector == '#app' ? root : selector == '.compare-list' ? list : null;
+    app("ui.tab = 'compare'; render()");
+    list.scrollTop = 700;
+    app('render()');
+    assert.equal(list.scrollTop, 700);
+    app("ui.tab = 'home'; render(); ui.tab = 'compare'; render()");
+    assert.equal(list.scrollTop, 0);
+    assert.ok(app('SCROLL_PANES').split(', ').includes('.compare-list'));
+});
+
+test('the page titles of Compare, Statistics and Wishlists use their own navigation icon', () => {
+    const { app } = homeApp();
+    for (const [tab, icon] of [['compare', 'navCompare'], ['stats', 'navStats'], ['wish', 'navWish']])
+        assert.ok(app(`ui.tab = '${tab}'; shellPageTitle()`).includes(app('ICONS')[icon] + app(`t('${tab}')`)), tab);
+});
+
 test('every screen carries one hidden, labelled Back to top button wired to its action', () => {
     const { app, root } = homeApp();
     for (const tab of ['home', 'classic', 'wish', 'stats', 'compare']) {
