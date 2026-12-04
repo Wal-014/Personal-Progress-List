@@ -16,6 +16,18 @@ export default async function checkEstimate(page) {
         save(); ui.estimate = emptyEstimate(); ui.compareView = 'lists'; ui.tab = 'compare'; render()`);
     const names = () => page.$$eval('.estimate-reference .nm', nodes => nodes.map(node => node.textContent));
     const status = () => page.textContent('#estimate-status');
+    const path = async choice => {
+        if (await page.locator('[data-act=estimate-cancel]').count())
+            await page.click('[data-act=estimate-cancel]');
+        await page.click(`[data-act=estimate-path][data-v=${choice}]`);
+    };
+    const own = async (query, id, kind = 'classic') => {
+        if (!await page.locator('#est-own-q').count())
+            await path('own');
+        await page.click(`[data-act=estimate-kind][data-v=${kind}]`);
+        await page.fill('#est-own-q', query);
+        return page.locator(`#estimate-own [data-id=${id}]`);
+    };
     for (const [width, height] of [[1440, 900], [1024, 768], [844, 390], [390, 844], [320, 640]]) {
         for (const [theme, lang] of [['nebula', 'es'], ['porcelain', 'en']]) {
             const label = `${width}x${height} ${theme}`;
@@ -26,9 +38,14 @@ export default async function checkEstimate(page) {
             check(await page.locator('[data-act=compare-view][data-v=estimate][aria-pressed=true]').count() == 1, `${label}: the view does not change`);
             check((await page.textContent('.estimate-note')).includes(lang == 'es' ? 'no una dificultad oficial' : 'not an official'), `${label}: the result passes for an official rating`);
 
+            // The two paths come first; Cancel goes back to them.
+            check(await page.locator('.estimate-choice').count() == 2 && await page.locator('#gdq, #est-own-q').count() == 0, `${label}: the paths are not offered first`);
+            await path('scratch');
+            await page.click('[data-act=estimate-cancel]');
+            check(await page.locator('.estimate-choice').count() == 2 && await page.evaluate(() => document.activeElement.matches('.estimate-choice')), `${label}: Cancel does not return to the paths`);
+
             // Ranked level of the profile, found by name.
-            await page.fill('#gdq', 'classic level 12');
-            await page.locator('#estimate-own [data-id=c12]').press('Enter');
+            await (await own('classic level 12', 'c12')).press('Enter');
             check((await names()).join() == 'Classic level 13,Classic level 11,Classic level 14,Classic level 10,Classic level 15', `${label}: ${await names()}`);
             check(await page.locator('#estimate-metrics').count() == 0, `${label}: a recorded level asks for figures`);
             check(await page.evaluate(() => document.activeElement.matches('[data-act=estimate-clear]')), `${label}: choosing a level loses the focus`);
@@ -47,12 +64,12 @@ export default async function checkEstimate(page) {
 
             // Unplaced level, by ID.
             await page.click('[data-act=estimate-clear]');
-            check(await page.evaluate(() => document.activeElement.id == 'gdq'), `${label}: clearing the target loses the focus`);
-            await page.fill('#gdq', '1027');
-            await page.locator('#estimate-own [data-id=c27]').click();
+            check(await page.evaluate(() => document.activeElement.id == 'est-own-q'), `${label}: clearing the target loses the focus`);
+            await (await own('1027', 'c27')).click();
             check((await page.textContent('.estimate-target')).includes(lang == 'es' ? 'Sin colocar' : 'Unplaced'), `${label}: an unplaced target is not marked`);
 
             // New level, with typed figures that survive a redraw of the whole screen.
+            await path('scratch');
             await page.fill('#gdq', 'new challenge');
             await page.locator('[data-act=gdpick]').first().waitFor();
             await page.evaluate(() => { document.querySelector('[data-act=gdpick]').click(); });
@@ -61,6 +78,7 @@ export default async function checkEstimate(page) {
             await attempts.focus();
             await page.keyboard.type('5000');
             check(await page.evaluate(() => document.activeElement.id == 'est-attempts'), `${label}: typing loses the focus`);
+            check((await names()).length == 5 && /(intentos registrados|attempts recorded)\.$/.test(await status()), `${label}: attempts alone give no estimate: ${await status()}`);
             await page.locator('#fm-tT_h').focus();
             await page.keyboard.type('6');
             await page.locator('#fm-tT_m').focus();
@@ -79,18 +97,17 @@ export default async function checkEstimate(page) {
             check(await page.evaluate("JSON.parse(localStorage.gdp).profs[store.cur].data.levels.length == 32 && !localStorage.gdp.includes('New challenge')"), `${label}: estimating saves something`);
 
             // Only the missing figure is asked for, and only the same mode counts.
-            await page.fill('#gdq', 'half');
-            await page.locator('#estimate-own [data-id=half]').click();
+            await (await own('half', 'half')).click();
             check(await page.locator('#est-attempts').count() == 0 && await page.locator('#fm-tT_h').count() == 1, `${label}: it does not ask for the missing figure only`);
-            await page.fill('#gdq', 'platform');
-            await page.locator('#estimate-own [data-id=p0]').click();
+            await page.fill('#est-own-q', 'platform');
+            check(await page.locator('#estimate-own [data-id=p0]').count() == 0, `${label}: the Classic search lists a Platformer level`);
+            await (await own('platform', 'p0', 'platform')).click();
             check((await names()).length == 0 && (await status()).includes('3'), `${label}: another mode is used as a reference`);
 
-            await page.fill('#gdq', 'classic level 12');
-            await page.locator('#estimate-own [data-id=c12]').click();
+            await (await own('classic level 12', 'c12')).click();
             const layout = await page.evaluate(() => ({
                 sideways: document.documentElement.scrollWidth - innerWidth, inner: document.querySelector('.estimate').scrollWidth - document.querySelector('.estimate').clientWidth,
-                small: [...document.querySelectorAll('.estimate-explorer button, .estimate-target > button, #estimate-own button')].filter(node => node.getBoundingClientRect().height < 40).length,
+                small: [...document.querySelectorAll('.estimate-explorer button, .estimate-target > button, #estimate-own button, .estimate-path > button, .estimate-choice, .compare-views button')].filter(node => node.getBoundingClientRect().height < 40).length,
                 clipped: [...document.querySelectorAll('.estimate-reference dd, .estimate-reference .nm')].filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflow != 'hidden').length
             }));
             check(layout.sideways <= 0 && layout.inner <= 0 && !layout.small && !layout.clipped, `${label}: layout ${JSON.stringify(layout)}`);

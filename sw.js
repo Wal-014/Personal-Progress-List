@@ -70,6 +70,7 @@ const SHELL = [
   "js/components/compare.js",
   "js/components/estimate-place.js",
   "js/components/estimate-screen.js",
+  "js/components/estimate-form.js",
   "js/components/compare-screen.js",
   "js/components/stats.js",
   "js/components/home.js",

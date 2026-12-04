@@ -18,8 +18,15 @@ export default async function checkEstimatePlace(page) {
     const order = kind => page.evaluate(`[...profile.order.${kind}]`);
     // The background ranking sync may fill these positions at any time.
     const record = id => page.evaluate(`JSON.stringify({ ...findLevel('${id}'), ar: 0, gdl: 0 })`);
+    const path = async choice => {
+        if (await page.locator('[data-act=estimate-cancel]').count())
+            await page.click('[data-act=estimate-cancel]');
+        await page.click(`[data-act=estimate-path][data-v=${choice}]`);
+    };
     const pick = async (query, id) => {
-        await page.fill('#gdq', query);
+        await path('own');
+        await page.click(`[data-act=estimate-kind][data-v=${id.startsWith('p') ? 'platform' : 'classic'}]`);
+        await page.fill('#est-own-q', query);
         await page.locator(`#estimate-own [data-id=${id}]`).click();
     };
     const submit = () => page.evaluate(() => document.querySelector('#estimate-place').requestSubmit());
@@ -86,6 +93,7 @@ export default async function checkEstimatePlace(page) {
 
             // New: the normal Add form, with its details and position but without figures.
             await seed();
+            await path('scratch');
             await page.fill('#gdq', 'new challenge');
             await page.locator('[data-act=gdpick]').first().waitFor();
             await page.evaluate(() => { document.querySelector('[data-act=gdpick]').click(); });
@@ -108,7 +116,7 @@ export default async function checkEstimatePlace(page) {
 
             // Added meanwhile: the open form refuses to add it twice.
             await seed();
-            await page.evaluate("ui.estimate = { ...emptyEstimate(), level: { name: 'New challenge', levelId: '777', kind: 'platform' }, attempts: '5000', seconds: 18000, position: '3' }; render()");
+            await page.evaluate("ui.estimate = { ...emptyEstimate(), path: 'scratch', level: { name: 'New challenge', levelId: '777', kind: 'platform' }, attempts: '5000', seconds: 18000, position: '3' }; render()");
             await submit();
             await page.waitForFunction(() => document.querySelector('dialog[open] #fm'));
             await page.evaluate("profile.levels.push({ id: 'late', name: 'New challenge', kind: 'platform', levelId: '777', tags: [], deaths: {} }); document.querySelector('dialog[open] #fm').requestSubmit()");

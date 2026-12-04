@@ -71,7 +71,7 @@ test('every reference is reachable exactly once through the closest, higher and 
 function screen() {
     const nodes = {}, focused = [], requests = [];
     const node = id => nodes[id] = { id, value: '', textContent: '', innerHTML: '', hidden: false, dataset: {}, classList: { toggle() {} }, setCustomValidity() {}, focus(options) { focused.push([id, options]); } };
-    for (const id of ['#estimate-status', '#estimate-results', '#estimate-placing', '#estimate-own', '.estimate-body', '#gdq', '#gdr', '#gdm', '.gdclr', '[data-act=estimate-clear]'])
+    for (const id of ['#estimate-status', '#estimate-results', '#estimate-placing', '#estimate-own', '#est-own-q', '.estimate-body', '.estimate-flow', '.estimate-choice', '#gdq', '#gdr', '#gdm', '.gdclr', '[data-act=estimate-clear]'])
         node(id);
     nodes['#app'] = { contains: () => false };
     const document = { body: {}, addEventListener() {}, querySelector: selector => nodes[selector] ?? null, querySelectorAll: () => [] };
@@ -118,7 +118,8 @@ test('a level outside the profile asks for its totals, estimates with them and s
     let html = f.nodes['.estimate-body'].innerHTML;
     assert.match(html, /New &lt;level&gt;.*Not in your lists/s);
     assert.match(html, /<form id=estimate-metrics.*name=attempts type=number min=0 max=1000000000 step=1.*id="fm-tT_h"/s);
-    assert.match(html, /Total attempts or play time are missing/);
+    assert.match(html, /Type your total attempts, total play time or both on this level\. One is enough/);
+    assert.match(html, /Type at least the total attempts or the total play time to estimate\./);
     f.app('setEstimateMetrics')(f.form('5000', ['5', '0', '0']));
     html = f.nodes['#estimate-results'].innerHTML;
     assert.deepEqual(references(html)[0], ['&lt;Unplaced&gt;', 'Unplaced']);
@@ -134,9 +135,11 @@ test('zero is a valid figure, an empty one is missing and an invalid one is expl
     const status = (attempts, seconds) => (f.app('setEstimateMetrics')(f.form(attempts, seconds)), f.nodes['#estimate-status'].textContent);
     assert.match(status('0', ['0', '0', '0']), /^Compared with 13/);
     assert.deepEqual(references(f.nodes['#estimate-results'].innerHTML)[0][0], 'Level 0');
-    assert.match(status('', ['1', '', '']), /are missing/);
+    assert.equal(status('', ['1', '', '']), 'Compared with 13 Classic levels that have time recorded.', 'time alone is enough');
+    assert.equal(status('12', ['', '', '']), 'Compared with 14 Classic levels that have attempts recorded.', 'attempts alone are enough');
+    assert.notEqual(f.nodes['#estimate-results'].innerHTML, '');
+    assert.equal(status('', ['', '', '']), 'Type at least the total attempts or the total play time to estimate.');
     assert.equal(f.nodes['#estimate-results'].innerHTML, '');
-    assert.match(status('12', ['', '', '']), /are missing/);
     for (const [attempts, seconds] of [['-1', ['1', '', '']], ['1.5', ['1', '', '']], ['1e3', ['1', '', '']], ['1000000001', ['1', '', '']], ['12', ['1', '75', '']], ['12', ['x', '', '']]])
         assert.match(status(attempts, seconds), /Check the figures/, `${attempts} ${seconds}`);
     const invalid = f.form('', ['1', '', '']);
@@ -152,6 +155,7 @@ test('a saved level that lacks one figure asks only for that one and never overw
     assert.match(html, /missing this figure/);
     assert.doesNotMatch(html, /name=attempts/);
     assert.match(html, /id="fm-tT_h"/);
+    assert.match(html, /Compared with 13 Classic levels that have attempts recorded\./, 'its recorded attempts already give an estimate');
     f.app('ui.estimate.attempts = "1"');
     f.app('setEstimateMetrics')(f.form(null, ['5', '0', '0']));
     assert.equal(references(f.nodes['#estimate-results'].innerHTML)[0][0], '&lt;Unplaced&gt;');
@@ -194,15 +198,21 @@ test('exploring higher and lower references keeps the target and its figures, an
 
 test('the level is found by name or ID among the saved ones, of both modes, and the text is escaped', () => {
     const f = screen();
-    const ids = query => f.app('estimateOwnMatches')(query).map(level => level.id);
+    const ids = (query, kind = 'classic') => f.app('estimateOwnMatches')(query, kind).map(level => level.id);
     assert.deepEqual(plain(ids('LEVEL 1')), ['c1', 'c10', 'c11']);
     assert.deepEqual(plain(ids('900')), ['u']);
     assert.deepEqual(plain(ids('90')), [], 'part of an ID is not a match');
-    assert.deepEqual(plain(ids('platform')), ['p']);
+    assert.deepEqual(plain(ids('platform')), [], 'only the list being searched');
+    assert.deepEqual(plain(ids('platform', 'platform')), ['p']);
     assert.deepEqual(plain(ids('  ')), []);
-    assert.equal(ids('l').length, 6);
+    assert.equal(ids('l').length, 8);
+    f.app("ui.estimate.path = 'own'");
+    f.document.body.oninput({ target: { id: 'est-own-q', value: 'unpl', dataset: {}, form: { id: 'estimate-search' } } });
+    assert.match(f.nodes['#estimate-own'].innerHTML, /^<button type=button class=xs-txt data-act=estimate-own data-id="u">&lt;Unplaced&gt; · Unplaced<\/button>$/);
+    f.document.body.oninput({ target: { id: 'est-own-q', value: 'nothing like it', dataset: {}, form: { id: 'estimate-search' } } });
+    assert.equal(f.nodes['#estimate-own'].innerHTML, '<p class=by>No Classic level matches.</p>');
     f.document.body.oninput({ target: { id: 'gdq', value: 'unpl', dataset: {}, form: { id: 'estimate-search' }, setCustomValidity() {} } });
-    assert.match(f.nodes['#estimate-own'].innerHTML, /In your profile.*data-act=estimate-own data-id="u">&lt;Unplaced&gt; · Classic · Unplaced</s);
+    assert.equal(f.nodes['#estimate-own'].innerHTML, '<p class=by>No Classic level matches.</p>', 'the online search does not list saved levels');
 });
 
 test('picking a result in the estimator chooses the target instead of filling a form, and other forms still get theirs', () => {
@@ -251,9 +261,10 @@ test('the estimator forms never submit, and the screen says the result is a pers
         assert.ok(prevented);
     }
     assert.match(f.app('compareScreen()'), /not an official Geometry Dash difficulty/);
+    assert.match(f.app('compareScreen()'), /<div class=compare-views><div class=gdseg role=group aria-label="Compare"><button [^>]*data-v="lists" aria-pressed=false>Compare<\/button><button [^>]*data-v="estimate" aria-pressed=true>Estimate<\/button>/);
+    f.app("ui.estimate.path = 'scratch'");
     assert.match(f.app('compareScreen()'), /<small id=gdh class=by>Type any part of the level name, or its ID\.<\/small>/);
     assert.match(f.app('levelSearchBox()'), /<small id=gdh class=by>[^<]*Picking a result fills in the level details/);
-    assert.match(f.app('compareScreen()'), /data-act=compare-view data-v="lists" aria-pressed=false>Compare levels in my lists<.*data-act=compare-view data-v="estimate" aria-pressed=true>Estimate level difficulty</s);
     f.app("ui.lang = 'es'");
     assert.match(f.app('compareScreen()'), /no una dificultad oficial de Geometry Dash/);
     f.app("ui.compareView = 'lists'");
@@ -279,7 +290,7 @@ test('typing a figure updates the results and the place at once', () => {
     f.document.body.oninput({ target: { name: 'attempts', value: '5000', dataset: {}, form } });
     assert.equal(references(f.nodes['#estimate-results'].innerHTML).length, 5);
     assert.match(f.nodes['#estimate-placing'].innerHTML, /id=estimate-place/);
-    f.document.body.oninput({ target: { name: 'attempts', value: '', dataset: {}, form: f.form('', ['5', '0', '0']) } });
+    f.document.body.oninput({ target: { name: 'attempts', value: '', dataset: {}, form: f.form('', ['', '', '']) } });
     assert.equal(f.nodes['#estimate-placing'].innerHTML, '', 'nothing to place without an estimate');
 });
 
@@ -287,4 +298,90 @@ test('a public profile can use the estimator with its own levels', () => {
     const f = screen();
     f.app("viewing = { username: 'a', identity: {} }; chooseOwnEstimate('c4')");
     assert.equal(references(f.nodes['.estimate-body'].innerHTML).length, 5);
+});
+
+test('one metric is enough: the references need only that one and the distance and the groups compare only it', () => {
+    const app = core();
+    const levels = [
+        { id: 'both', name: 'Both', kind: 'classic', attN: 1000, tN: 99999 },
+        { id: 'attempts', name: 'Attempts', kind: 'classic', attN: 1100 },
+        { id: 'time', name: 'Time', kind: 'classic', tN: 3600 },
+        { id: 'zero', name: 'Zero', kind: 'classic', attN: 0 },
+        { id: 'none', name: 'None', kind: 'classic' }
+    ];
+    const byAttempts = app('estimateReferences')(levels, 'classic', null, { attempts: 1000, seconds: null });
+    assert.deepEqual(plain(byAttempts.map(({ level }) => level.id)), ['both', 'attempts', 'zero'], 'the time of a reference does not move it');
+    assert.equal(byAttempts[0].distance, 0);
+    const byTime = app('estimateReferences')(levels, 'classic', null, { attempts: null, seconds: 3600 });
+    assert.deepEqual(plain(byTime.map(({ level }) => level.id)), ['time', 'both']);
+    assert.deepEqual(plain(app('usedMetrics')({ attempts: 0, seconds: null })), ['attempts']);
+    assert.deepEqual(plain(app('usedMetrics')({ attempts: NaN, seconds: -1 })), []);
+    const many = Array.from({ length: 9 }, (_, i) => ({ id: 'l' + i, name: 'L' + i, kind: 'classic', attN: (i + 1) * 100, tN: (9 - i) * 1000 }));
+    const target = { attempts: 450, seconds: null };
+    const groups = app('estimateGroups')(app('estimateReferences')(many, 'classic', null, target), target);
+    assert.ok(groups.higher.every(reference => reference.attempts >= 450) && groups.lower.every(reference => reference.attempts < 450), 'higher and lower by attempts alone');
+    assert.equal(groups.higher.length + groups.lower.length, 4);
+});
+
+test('the estimator starts with the two paths, each path searches its own way, and Cancel goes back without touching the comparison', () => {
+    const f = screen();
+    f.app("ui.comparison.slots = ['c0', 'c1']");
+    const start = f.app('compareScreen()');
+    assert.match(start, /<h3 class=estimate-question id=estimate-question>How do you want to estimate\?<\/h3><div class=estimate-choices role=group aria-labelledby=estimate-question>/);
+    assert.deepEqual([...start.matchAll(/data-act=estimate-path data-v=(\w+)>.*?<strong>([^<]+)<\/strong>/g)].map(([, path, title]) => [path, title]), [['scratch', 'Start from scratch'], ['own', 'Search in my list']]);
+    assert.doesNotMatch(start, /id=gdq|id=est-own-q|estimate-body/);
+
+    f.app('ACTIONS')['estimate-path']({ dataset: { v: 'own' } });
+    assert.equal(f.app('ui.estimate.path'), 'own');
+    let flow = f.nodes['.estimate-flow'].innerHTML;
+    assert.match(flow, /<span class=estimate-step>Search in my list<\/span><button type=button data-act=estimate-cancel>Cancel<\/button>/);
+    assert.match(flow, /data-act=estimate-kind data-v="classic" aria-pressed=true>Classic<.*data-act=estimate-kind data-v="platform" aria-pressed=false>Platformer</s);
+    assert.match(flow, /<label for=est-own-q>Level name or ID<\/label><input id=est-own-q type=search/);
+    assert.doesNotMatch(flow, /id=gdq/);
+    assert.match(flow, /Search for one of the levels you saved\./);
+    assert.equal(f.focused.at(-1)[0], '#est-own-q');
+
+    f.app('ACTIONS')['estimate-own']({}, 'c4');
+    assert.equal(f.app('ui.estimate.path'), 'own', 'choosing a level keeps the path');
+    f.app('ACTIONS')['estimate-cancel']();
+    assert.deepEqual(plain(f.app('ui.estimate')), plain(f.app('emptyEstimate()')));
+    assert.match(f.nodes['.estimate-flow'].innerHTML, /data-act=estimate-path/);
+    assert.equal(f.focused.at(-1)[0], '.estimate-choice');
+    assert.deepEqual(plain(f.app('ui.comparison.slots')), ['c0', 'c1']);
+
+    f.app('ACTIONS')['estimate-path']({ dataset: { v: 'scratch' } });
+    flow = f.nodes['.estimate-flow'].innerHTML;
+    assert.match(flow, /<span class=estimate-step>Start from scratch<\/span>/);
+    assert.match(flow, /<form id=estimate-search><fieldset class=gds/);
+    assert.doesNotMatch(flow, /est-own-q|estimate-kind/);
+    assert.match(flow, /Search for the level you want to estimate\./);
+    assert.equal(f.focused.at(-1)[0], '#gdq');
+});
+
+test('the own path searches the chosen list and keeps the typed text when the list changes', () => {
+    const f = screen();
+    f.app("ui.estimate.path = 'own'");
+    const buttons = [{ dataset: { v: 'classic' }, attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } }, { dataset: { v: 'platform' }, attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } }];
+    f.document.querySelectorAll = selector => selector == '[data-act=estimate-kind]' ? buttons : [];
+    f.nodes['#est-own-q'].value = 'plat';
+    f.app('ACTIONS')['estimate-kind']({ dataset: { v: 'platform' } });
+    assert.equal(f.app('ui.estimate.ownKind'), 'platform');
+    assert.deepEqual(buttons.map(button => button.attrs['aria-pressed']), ['false', 'true']);
+    assert.match(f.nodes['#estimate-own'].innerHTML, /data-id="p">Platform · Unplaced</);
+    assert.equal(f.nodes['#est-own-q'].value, 'plat');
+});
+
+test('placing asks to add a new level to its list and moves or places a saved one', () => {
+    const f = screen();
+    const heading = () => f.nodes['.estimate-body'].innerHTML.match(/<form id=estimate-place class=estimate-place><h3>([^<]+)<\/h3>(?:<p class=by>([^<]+)<\/p>)?/).slice(1, 3);
+    const action = () => f.nodes['.estimate-body'].innerHTML.match(/<button type=submit class=pri>([^<]+)</)[1];
+    f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' }); ui.estimate.attempts = '5000'; renderEstimate()");
+    assert.deepEqual(heading(), ['Add it to your Classic list?', 'The normal Add form opens with the position you choose. The totals typed here are not saved.']);
+    assert.equal(action(), 'Add to the list');
+    f.app("chooseOwnEstimate('c4')");
+    assert.equal(heading()[0], 'Place it in my ranking');
+    assert.doesNotMatch(f.nodes['.estimate-body'].innerHTML, /normal Add form/);
+    assert.equal(action(), 'Move');
+    f.app("chooseOwnEstimate('u')");
+    assert.equal(action(), 'Place');
 });

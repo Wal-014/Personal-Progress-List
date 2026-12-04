@@ -1705,6 +1705,15 @@ input.ro {
   max-width: 28rem;
 }
 
+/* The estimate button sits under the position it can fill, apart from its hint. */
+.estimate-rank { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-8); }
+.estimate-rank > [data-act] { min-height: var(--size-control); }
+
+/* The estimate opens above the level form, which stays as it was underneath. */
+/* Wide enough for the references' one-row layout of the estimate container. */
+dialog.estimate-overlay > .box { width: min(100%, 48rem); max-width: none; }
+dialog.estimate-overlay h2 { margin-top: 0; }
+
 /* Fits a seven-digit count such as 1000000 between the step buttons without stretching across the row. */
 .level-attempts .num {
   grid-template-columns: 40px minmax(0, 12ch) 40px;
@@ -2468,7 +2477,14 @@ legend:has(> .help-tip) {
   grid-template-columns: minmax(0, 1fr);
   height: 100%;
 }
-.compare-screen > .gdseg { margin-block-end: var(--space-12); }
+/* Compare and Estimate are the screen's two views, so their switch reads as its title, not as a filter. */
+.compare-views { margin-block-end: var(--space-16); }
+.compare-views > .gdseg { flex-wrap: nowrap; gap: var(--space-8); }
+.compare-views > .gdseg > button {
+  flex: 1 1 0;
+  min-height: 48px;
+  font: 700 1.125rem/1.2 var(--font-display);
+}
 .compare-lists {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -2549,6 +2565,30 @@ legend:has(> .help-tip) {
 }
 /* The end padding keeps the help button's wider hit ring inside the screen. */
 .estimate-note { display: flex; align-items: center; gap: var(--space-8); margin: 0 0 var(--space-12); padding-inline-end: var(--space-12); }
+/* The two paths are large choices that say what each one does; nothing else shows until one is picked. */
+.estimate-question { margin: 0 0 var(--space-12); }
+.estimate-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-12); }
+.estimate-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  justify-content: stretch;
+  gap: var(--space-12);
+  min-height: 96px;
+  padding: var(--space-16);
+  text-align: start;
+  border-radius: var(--radius-card);
+}
+.estimate-choice > .i { width: 28px; height: 28px; color: var(--color-accent); }
+.estimate-choice > span { display: grid; gap: var(--space-4); }
+.estimate-choice strong { font: 700 1.125rem/1.3 var(--font-display); }
+.estimate-choice strong + span { color: var(--color-text-muted); font: 500 .9375rem/1.45 var(--font-ui); }
+/* The chosen path stays named above its search, with the way back beside it. */
+.estimate-path { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); margin-block-end: var(--space-12); }
+.estimate-step { color: var(--color-accent); font: 700 1.125rem/1.3 var(--font-display); }
+.estimate-path > button { min-height: var(--size-control); }
+.estimate-own-search { display: grid; gap: var(--space-8); justify-items: start; }
+.estimate-own-search > input { width: min(100%, 28rem); }
 .estimate-own { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-8); }
 .estimate-own:empty { display: none; }
 .estimate-own > p { flex: 1 0 100%; margin: 0; }
