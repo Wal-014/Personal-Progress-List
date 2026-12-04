@@ -117,7 +117,7 @@ function takeBackWishlistRun(button, all) {
  */
 function redrawRuns(wishlistNode, item) {
     wishlistNode.querySelector('.wprog .pb').outerHTML = runBar(item);
-    const list = wishlistNode.querySelector('.run-list');
-    if (list)
-        list.outerHTML = runList(item);
+    const ranges = wishlistNode.querySelector('.run-list');
+    if (ranges)
+        ranges.outerHTML = runList(item);
 }
