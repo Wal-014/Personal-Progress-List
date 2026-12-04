@@ -36,6 +36,12 @@ test('contained, non-extending and 0% runs stay out of the bar; equal ends prefe
     assert.deepEqual(bar(100, runs([40, 100])), [[0, 100, 'base']]);
 });
 
+test('a run that starts exactly where the coverage ends continues it, and runs from 0% never draw over the progress from 0%', () => {
+    assert.deepEqual(bar(43, runs([43, 80], [80, 90])), [[0, 43, 'base'], [43, 80, '43-80'], [80, 90, '80-90']]);
+    assert.deepEqual(bar(40, runs([0, 70])), [[0, 40, 'base']], 'a longer run from 0% than the progress is drawn only through the progress');
+    assert.deepEqual(bar(0, runs([0, 70], [60, 80])), [[60, 80, '60-80']]);
+});
+
 test('changing the progress from 0% recalculates the chain', () => {
     const history = runs([29, 80], [64, 100], [85, 95]);
     assert.deepEqual(bar(20, history), [[0, 20, 'base'], [29, 80, '29-80'], [80, 100, '64-100']]);
@@ -100,5 +106,7 @@ test('loading keeps valid runs, merges repeated ranges and drops anything else w
         { from: 1.5, to: 30, count: 1 }, { from: '1', to: 30, count: 1 }, { from: 1, to: 30, count: 0 }, { from: 1, to: 30, count: 2.5 }, { from: 1, to: 30 }, { from: 1, to: 30, count: 1000001 }];
     assert.deepEqual(clean([...invalid, { from: 1, to: 30, count: 1, extra: true }]), runs([1, 30]));
     assert.deepEqual(clean([{ from: 1, to: 2, count: 999999 }, { from: 1, to: 2, count: 5 }]), runs([1, 2, 1000000]));
+    for (const run of invalid)
+        assert.deepEqual(clean([run]), [], JSON.stringify(run));
     assert.equal(clean(Array.from({ length: 250 }, (_, i) => ({ from: i % 50, to: 50 + Math.floor(i / 50), count: 1 }))).length, 200);
 });
