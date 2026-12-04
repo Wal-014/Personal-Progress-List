@@ -181,7 +181,7 @@ function renderTagSuggestions() {
 }
 
 /** Level fields whose meaning is not obvious from their label. */
-const FIELD_HELP = new Set(['pos', 'ap', 'gdl', 'nlw', 'attN', 'attC', 'enj', 'tags', 'notes']);
+const FIELD_HELP = new Set(['pos', 'ap', 'gdl', 'nlw', 'attN', 'attC', 'enj', 'notes']);
 
 /** A field label, followed by its ? explanation when the field has one. */
 function fieldLabel(key, label, forId = 'fm-' + key) {
@@ -237,7 +237,8 @@ ${section('s1', levelFields(levelData, true))}
 ${section('s2', formField('pos', rankPosition, 'number', `min=1 max=${maximum} step=1 aria-describedby=fm-pos-hint`, rankPositionHint(maximum)) + ranks)}
 ${section('s3', `<div class=level-attempts>${attempts}</div><div class=level-times>${times}</div>${totals}`)}
 ${section('s4', formField('date', levelData.date, 'date') + formField('link', levelData.link))}
-<fieldset>${legend('s5')}<div class=grid>${formField('enj', levelData.enj, 'number', 'min=0 max=10 step=0.1 inputmode=decimal')}${ratingInput(levelData)}</div>${fieldLabel('tags', t('tags'), 'tgq')}<input id=tgq placeholder="${t('tgs')}" autocomplete=off maxlength=${TAG_NAME_LIMIT}><div id=tgr class=tgr></div><div id=tgs>${(levelData.tags || []).map(tagChip).join('')}</div></fieldset>
+<fieldset>${legend('s5')}<div class=grid>${formField('enj', levelData.enj, 'number', 'min=0 max=10 step=0.1 inputmode=decimal')}${ratingInput(levelData)}</div></fieldset>
+<fieldset class=level-tags>${legend('tags')}<label for=tgq>${t('tagSearch')}</label><input id=tgq placeholder="${t('tgs')}" autocomplete=off maxlength=${TAG_NAME_LIMIT}><div id=tgr class=tgr></div><div id=tgs>${(levelData.tags || []).map(tagChip).join('')}</div></fieldset>
 <fieldset>${legend('s6')}${fieldLabel('notes', t('notes'))}<textarea id=fm-notes name=notes rows=3 maxlength=${NOTES_LIMIT} aria-describedby=fm-notes-hint>${escapeHtml(levelData.notes)}</textarea><small id=fm-notes-hint class=by>${t('notesLimit').replace('{n}', NOTES_LIMIT.toLocaleString(ui.lang))}</small>${deathsInput(levelData.deaths)}</fieldset>
 <div class="dgb level-action-bar">${level ? `<button type=button class=dg data-act=del data-id="${escapeHtml(level.id)}">${t('del')}</button>` : ''} <button type=button data-act=${level ? 'lvclose' : 'close'}>${t('close')}</button> <button type=submit class=pri>${t('save')}</button></div></form></div>`;
 }

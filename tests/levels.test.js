@@ -129,6 +129,25 @@ test('the level form ends with actions in keyboard order and one submit button',
     }
 });
 
+test('tags have their own titled section after the rating, which keeps only enjoyment and the criteria', () => {
+    app('profile = emptyProfile(); viewing = null');
+    for (const [language, search] of [['es', 'Buscar o crear un tag'], ['en', 'Search or create a tag']]) {
+        app(`ui.lang = '${language}'`);
+        const html = app('levelForm')({ id: 'saved', name: 'Level', kind: 'classic', tags: ['A <b>'], deaths: {} });
+        const sets = html.split('<fieldset').slice(1);
+        const rating = sets.findIndex(set => set.includes('help-s5')), tags = sets.findIndex(set => set.includes('id=tgq'));
+        assert.equal(tags, rating + 1);
+        assert.doesNotMatch(sets[rating], /tgq|tgs|tgr|help-tags/);
+        assert.match(sets[rating], /<\/fieldset>\s*$/, 'the tags section is not nested in the rating');
+        assert.match(sets[rating], /name=enj/);
+        assert.equal(sets[rating].match(/data-rating-part/g).length, 4);
+        assert.match(sets[tags], /^ class=level-tags><legend>Tags<button type=button class=help-tip popovertarget=help-tags /);
+        assert.ok(sets[tags].includes(`<label for=tgq>${search}</label><input id=tgq `));
+        assert.match(sets[tags], /<div id=tgs><button type=button class=chip data-act=tgrm data-v="A &lt;b&gt;"/);
+        assert.equal(html.match(/popovertarget=help-tags/g).length, 1);
+    }
+});
+
 test('levelForm translates copy or StartPos playtime', () => {
     app('profile = emptyProfile(); viewing = null');
     for (const [language, label] of [['es', 'Tiempo en copia o StartPos'], ['en', 'Copy or StartPos playtime']]) {
@@ -556,7 +575,7 @@ test('rating meters emit a fill percentage, use localized decimals and omit plus
 
 test('step buttons use decimal steps without floating noise and stop at bounds', () => {
     const input = { value: '0', min: '0', max: '10', step: '0.1', dispatchEvent(event) { assert.equal(event.type, 'input'); } };
-    const env = loadScripts(['js/components/help-tip.js', 'js/events.js'], { document: { body: {}, addEventListener() {} }, window: { addEventListener() {} }, Event: class { constructor(type) { this.type = type; } } });
+    const env = loadScripts(['js/components/help-tip.js', 'js/components/number-step.js', 'js/events.js'], { document: { body: {}, addEventListener() {} }, window: { addEventListener() {} }, Event: class { constructor(type) { this.type = type; } } });
     const button = { parentNode: { querySelector: () => input }, dataset: { d: '1' } };
     for (let i = 1; i <= 105; i++) {
         env.app('ACTIONS.step')(button);
