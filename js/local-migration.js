@@ -117,6 +117,8 @@ function cleanMigrationItem(item, set) {
         set(item, 'status', item.done ? 'done' : 'todo');
     if (item.pct != null)
         set(item, 'pct', migrationClamp(item.pct, 0, 100));
+    if (item.runs != null)
+        set(item, 'runs', cleanRuns(item.runs));
 }
 
 /** Counts fields changed on a copy; the original remains a downloadable backup. */

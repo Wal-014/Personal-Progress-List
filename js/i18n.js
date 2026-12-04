@@ -2,6 +2,9 @@
 
 const TRANSLATIONS = {
     es: {
+        runs: 'Runs', runAdd: 'Añadir run', runFrom: 'Desde %', runTo: 'Hasta %', runInBar: 'En la barra', runLess: 'Quitar una vez {range}', runDelete: 'Eliminar {range}',
+        runNone: 'Aún no hay runs. Anota desde qué porcentaje empezaste y hasta cuál llegaste.', runErrWhole: 'Usa porcentajes enteros de 0 a 100.', runErrOrder: 'El final tiene que ser mayor que el inicio.',
+        runErrFull: 'Este nivel ya tiene {n} runs distintas.', runAdded: 'Run anotada: {range} ×{n}', runLegendBase: 'Desde 0%', runLegendRuns: 'Runs que amplían el progreso', runLegendGap: 'Sin cubrir', runBarEmpty: 'Sin progreso',
         publicLists: 'Listas',
         publicLoading: "Cargando perfil…",
         publicMissing: "Este perfil no existe o es privado.",
@@ -136,6 +139,9 @@ const TRANSLATIONS = {
         pedit: 'Editar perfil', primaryColor: 'Color principal', secondaryColor: 'Color secundario', yellow: 'Amarillo', green: 'Verde', pink: 'Rosa', orange: 'Naranja', cyan: 'Cian', red: 'Rojo', purple: 'Morado', customColor: 'Color personalizado'
     },
     en: {
+        runs: 'Runs', runAdd: 'Add run', runFrom: 'From %', runTo: 'To %', runInBar: 'In the bar', runLess: 'Remove one {range}', runDelete: 'Delete {range}',
+        runNone: 'No runs yet. Record the percentage you started from and the one you reached.', runErrWhole: 'Use whole percentages from 0 to 100.', runErrOrder: 'The end must be higher than the start.',
+        runErrFull: 'This level already has {n} different runs.', runAdded: 'Run recorded: {range} ×{n}', runLegendBase: 'From 0%', runLegendRuns: 'Runs that extend the progress', runLegendGap: 'Not covered', runBarEmpty: 'No progress',
         publicLists: 'Lists',
         publicLoading: "Loading profile…",
         publicMissing: "This profile does not exist or is private.",

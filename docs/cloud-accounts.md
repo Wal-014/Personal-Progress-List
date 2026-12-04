@@ -133,6 +133,7 @@ erDiagram
     text kind
     text status
     smallint progress
+    jsonb runs "from, to and count"
     boolean enrich_checked
   }
 ```
@@ -165,6 +166,7 @@ How the app's fields map to columns:
 | `order.classic`, `order.platform` | `list_orders.level_ids` | |
 | wishlist `items` order | `wishlists.item_ids` | |
 | wishlist item `pct`, `chk` | `progress`, `enrich_checked` | |
+| wishlist item `runs` | `runs` | An empty history is `[]` in the row and no `runs` field in the app. |
 
 Every column has a check constraint:
 
@@ -173,6 +175,7 @@ Every column has a check constraint:
 - lengths: names and creators 100, notes 5,000, display names 40, biographies 300, tag names 40;
 - ranges: attempts and seconds 0-1,000,000,000, enjoyment and the four rating criteria 0 to 10 with one decimal, liking 0 to 10 with three, wishlist progress 0-100, tag position on a level 0-49;
 - deaths as an object of percentages 0-100 with whole, non-negative counts;
+- wishlist runs as an array of at most 200 distinct `{ from, to, count }` ranges, with whole percentages `0 <= from < to <= 100` and counts 1-1,000,000;
 - usernames `^[a-z0-9_]{3,20}$`, unique, and countries as two capital letters.
 
 Triggers on every table assign `version` (1 on insert, +1 on each update), `created_at` and `updated_at`, whatever the client sends. Statement triggers enforce:
@@ -188,13 +191,14 @@ The schema is in third normal form except where noted below.
 
 - **Ranked order as one array per list** (`list_orders.level_ids`, `wishlists.item_ids`). The ranking is a single value that the app edits as a whole. Storing it in one row makes a reorder one atomic write, and lets the version check reject a stale reorder whole. A rank column on every level would turn two devices reordering at the same time into a mix of both orders with duplicate positions. The cost is that an array element is not a foreign key: an ID left behind by a deleted level is ignored by the app, exactly as it is today, and the next save drops it.
 - **Deaths as JSON** (`levels.deaths`). A sparse map of at most 101 percentages that is always read and written whole, for one chart. A row per percentage would multiply the rows by up to 100 with nothing gained. A check function validates its shape.
+- **Runs as JSON** (`wishlist_items.runs`, #436). The history of one in-progress level, always read and written whole to draw its progress bar, like deaths. `private.valid_runs` validates its shape and bounds.
 - **Geometry Dash metadata on each user's rows** (name, ID, creator, difficulty, rating and AREDL status on `levels` and `wishlist_items`). The app looks these up from GDHistory, the AREDL and the community sheet. A shared table of levels that every account could write would let one account change the data shown to everyone. A per-user cache keeps each account's data isolated.
 - **Notes in their own table** (`level_notes`). It is a one-to-one split, not a denormalization: public profiles (#197) are served by RLS on whole rows, and notes must never be public.
 - **No `updated_by` column.** RLS lets only the owner write their rows, so the author of every change is `user_id`. Administrative changes go through versioned migrations in Git.
 
 ### Data handling
 
-- `null` means unknown or not recorded (attempts, times, dates, ratings). Collections are never null: an empty order array is `{}` and empty deaths are `{}`.
+- `null` means unknown or not recorded (attempts, times, dates, ratings). Collections are never null: an empty order array is `{}`, empty deaths are `{}` and empty runs are `[]`.
 - Statuses are closed lists checked by the database: wishlist entries are `todo`, `prog` or `done`, and AREDL status is `r`, `n` or `p`.
 - **Deletion is physical, with an archive.** Rows are deleted, not flagged, so every query, policy and row cap sees only live data. An AFTER DELETE trigger copies each deleted row of `levels`, `level_notes`, `level_tags`, `list_orders`, `wishlists`, `wishlist_items` and `tags` into `private.deleted_rows`. That archive keeps the newest 60,000 rows per account and a daily `pg_cron` job purges rows older than 30 days. An administrator lists an account's archived rows with `public.archived_rows(user)`, which only the service role can call, to restore an accidental delete or the effects of a sync bug.
 - **Deleting an account removes everything**, the archive included. It covers the profile, every row and the archived rows.

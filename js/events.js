@@ -335,6 +335,9 @@ const ACTIONS = {
         });
     },
     wstatus: (a, id) => setWishlistStatus(id, a.dataset.v),
+    wrunadd: a => addWishlistRun(a),
+    wrunless: a => takeBackWishlistRun(a, false),
+    wrundel: a => takeBackWishlistRun(a, true),
     wask: (a, id) => askTransfer(currentWishlist().items.find(i => i.id == id), false),
     wto: (a, id) => transferWishlistItem(id, a.dataset.v)
 };
@@ -772,6 +775,7 @@ document.addEventListener('toggle', e => {
         optionsPanel.querySelector('label:not([hidden]) input')?.focus({ preventScroll: true });
 }, true);
 document.addEventListener('focusout', e => durationBlur(e));
+document.addEventListener('toggle', e => e.target.matches?.('.wruns') && rememberRunHistory(e.target), true);
 document.addEventListener('toggle', openedHelp, true);
 document.addEventListener('pointerover', hoverHelp);
 document.addEventListener('pointerout', hoverHelp);
@@ -857,6 +861,10 @@ document.onkeydown = e => {
     if ((e.key == 'Enter' || e.key == ' ') && e.target.matches('[role=button]')) {
         e.preventDefault();
         e.target.click();
+    }
+    if (e.key == 'Enter' && e.target.dataset.run != null) {
+        e.preventDefault();
+        e.target.closest('.run-add').querySelector('[data-act=wrunadd]').click();
     }
     if (e.key == 'Enter' && e.target.id == 'tgq') {
         e.preventDefault();
