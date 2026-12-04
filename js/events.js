@@ -117,6 +117,7 @@ const ACTIONS = {
     asignout: a => signOutFromMenu(a),
     csync: () => retryCloudSync(),
     backtop: () => backToTop(),
+    thumbview: a => openThumbnailViewer(a),
     tab(a) {
         ui.tab = a.dataset.v;
         resetListFilters();

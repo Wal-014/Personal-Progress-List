@@ -75,6 +75,7 @@ const SHELL = [
   "js/components/home.js",
   "js/components/level-form-guard.js",
   "js/components/dialogs.js",
+  "js/components/thumbnail-viewer.js",
   "js/components/local-data.js",
   "js/components/account-ui.js",
   "js/components/shell.js",

@@ -1440,6 +1440,7 @@ dialog.modal::backdrop {
 .rcol { container: level-panel / inline-size; }
 
 .box .hero {
+  width: 100%;
   height: clamp(100px, 30cqi, 120px);
   margin: 0 0 12px;
   border: 3px solid #000;
@@ -1448,6 +1449,68 @@ dialog.modal::backdrop {
   /* The small copy is usually cached from the list cards, so it shows while the full image loads and stays if the full image fails. */
   background-image: var(--th), var(--th-small, none);
 }
+
+/* The thumbnail opens the viewer; the badge says so without covering much of the picture. */
+.box button.hero {
+  position: relative;
+  display: block;
+  padding: 0;
+  cursor: zoom-in;
+}
+.hero-zoom {
+  position: absolute;
+  right: var(--space-8);
+  bottom: var(--space-8);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 12, .62);
+  opacity: .8;
+}
+
+.hero-zoom .i { width: 20px; height: 20px; }
+.hero:focus-visible .hero-zoom { opacity: 1; }
+
+/* ===== Thumbnail viewer ===== */
+dialog.modal:has(> .thumb-viewer) { --dialog-gutter: var(--space-16); }
+
+/* As wide as the dialog allows while a 16:9 picture still fits its height. */
+.thumb-viewer {
+  position: relative;
+  width: min(100%, calc((100dvh - 2 * var(--dialog-gutter)) * 16 / 9));
+  margin: auto;
+}
+
+.thumb-viewer img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border: 1px solid var(--metal-edge, var(--color-border));
+  border-radius: 10px;
+  background: #000 var(--th-small, none) center / contain no-repeat;
+}
+
+.thumb-close {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 12, .72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thumb-viewer { animation: thumb-viewer-enter 160ms var(--motion-easing); }
+}
+
+@keyframes thumb-viewer-enter { from { opacity: 0; transform: scale(.97); } }
 
 /* With room for it, the thumbnail moves beside the name and the identity instead of pushing them down. */
 @container level-panel (width >= 28rem) {
@@ -6021,7 +6084,7 @@ body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none
   :hover:where(:not(:disabled, [aria-disabled=true], [aria-busy=true], [aria-current], [aria-pressed=true],
     [aria-selected=true], [aria-expanded=true], .sel, .death-chip, :focus-visible, :active, details[open] > summary,
     .ms:has(:checked) > summary, :has(> :is(:checked, :disabled, [aria-disabled=true], [aria-busy=true], :focus-visible)))) {
-    &:is(button, summary, [role=button], .share-open):not(:where(.lv, .hcard, .trig, .stat-card, .gdc, .chip, .htext, a:not(.share-open))) {
+    &:is(button, summary, [role=button], .share-open):not(:where(.lv, .hcard, .trig, .stat-card, .gdc, .chip, .htext, .hero, a:not(.share-open))) {
       background-color: var(--hover-surface);
       border-color: var(--hover-edge);
       --rim-angle: 140deg;
@@ -6080,6 +6143,7 @@ body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none
   }
 
   .hist b:hover i { background-color: var(--color-warning); }
+  .hero:hover .hero-zoom { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

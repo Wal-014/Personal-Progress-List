@@ -3,6 +3,8 @@
 const TRANSLATIONS = {
     es: {
         publicLists: 'Listas',
+        thumbOpen: 'Ampliar la miniatura de {name}',
+        thumbAlt: 'Miniatura de {name}',
         publicLoading: "Cargando perfil…",
         publicMissing: "Este perfil no existe o es privado.",
         publicFailed: "No se pudo cargar este perfil. Revisa tu conexión.",
@@ -137,6 +139,8 @@ const TRANSLATIONS = {
     },
     en: {
         publicLists: 'Lists',
+        thumbOpen: 'Enlarge the thumbnail of {name}',
+        thumbAlt: 'Thumbnail of {name}',
         publicLoading: "Loading profile…",
         publicMissing: "This profile does not exist or is private.",
         publicFailed: "Could not load this profile. Check your connection.",
