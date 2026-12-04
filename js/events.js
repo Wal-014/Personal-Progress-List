@@ -151,12 +151,7 @@ const ACTIONS = {
         renderList();
         qs('.lh .ms summary')?.focus();
     },
-    step(a) {
-        const i = a.parentNode.querySelector('input'), mn = i.min === '' ? -1e9 : +i.min, mx = i.max === '' ? 1e9 : +i.max;
-        const step = Number(i.step) || 1, precision = (String(step).split('.')[1] || '').length;
-        i.value = Number(Math.max(mn, Math.min(mx, Math.round(((+i.value || 0) + +a.dataset.d * step) / step) * step)).toFixed(precision));
-        i.dispatchEvent(new Event('input', { bubbles: true }));
-    },
+    step: a => stepNumberInput(a.parentNode.querySelector('input'), +a.dataset.d),
     lang(a) {
         if (cloudUser) {
             applyCloudSettings({ lang: a.dataset.v });

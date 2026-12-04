@@ -58,6 +58,7 @@ const SHELL = [
   "js/components/empty-list.js",
   "js/components/deaths-input.js",
   "js/components/duration-input.js",
+  "js/components/number-step.js",
   "js/components/nlw-tier.js",
   "js/components/list-view.js",
   "js/components/rating-input.js",

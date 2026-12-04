@@ -37,6 +37,14 @@ function durationBlur(event) {
         input.value = String(Number(input.value)).padStart(2, '0');
 }
 
+/** One hour, minute or second up or down, inside the part's range; text that is not a number is left for the user to fix. */
+function stepDurationPart(input, direction) {
+    if (!/^\d*$/.test(input.value))
+        return;
+    input.value = String(Math.max(0, Math.min(DURATION_PART_MAX[input.name.slice(-1)], +input.value + direction)));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 function durationKeydown(event) {
     const input = event.target, part = input.name.slice(-1);
     if (event.key == ':' && part != 's') {
@@ -47,10 +55,7 @@ function durationKeydown(event) {
     }
     else if (event.key == 'ArrowUp' || event.key == 'ArrowDown') {
         event.preventDefault();
-        if (!/^\d*$/.test(input.value))
-            return;
-        input.value = String(Math.max(0, Math.min(DURATION_PART_MAX[part], +input.value + (event.key == 'ArrowUp' ? 1 : -1))));
-        input.dispatchEvent(new Event('input', { bubbles: true }));
+        stepDurationPart(input, event.key == 'ArrowUp' ? 1 : -1);
     }
     else if (event.key.length == 1 && !/\d/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey)
         event.preventDefault();
