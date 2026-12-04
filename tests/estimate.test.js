@@ -343,6 +343,9 @@ test('the estimator starts with the two paths, each path searches its own way, a
 
     f.app('ACTIONS')['estimate-own']({}, 'c4');
     assert.equal(f.app('ui.estimate.path'), 'own', 'choosing a level keeps the path');
+    f.app('ACTIONS')['estimate-clear']();
+    assert.equal(f.focused.at(-1)[0], '#est-own-q', 'another level is searched where the first one was');
+    assert.equal(f.app('ui.estimate.path'), 'own');
     f.app('ACTIONS')['estimate-cancel']();
     assert.deepEqual(plain(f.app('ui.estimate')), plain(f.app('emptyEstimate()')));
     assert.match(f.nodes['.estimate-flow'].innerHTML, /data-act=estimate-path/);

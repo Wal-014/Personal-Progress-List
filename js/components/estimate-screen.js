@@ -4,7 +4,7 @@
 const estimateNode = selector => (qs('dialog.estimate-overlay') || document).querySelector(selector);
 
 /** A level saved in the profile: chosen by id, found again from a search result, or the one a level form is editing. */
-const isOwnLevel = level => level.id != null && !!findLevel(level.id);
+const isOwnLevel = level => !!findLevel(level.id);
 
 /** The level being estimated: the level form's current values, one of the profile by its id, or a search result, which becomes the profile's own level if it is there. */
 function estimateTarget() {
