@@ -138,6 +138,7 @@ test('tags have their own titled section after the rating, which keeps only enjo
         const rating = sets.findIndex(set => set.includes('help-s5')), tags = sets.findIndex(set => set.includes('id=tgq'));
         assert.equal(tags, rating + 1);
         assert.doesNotMatch(sets[rating], /tgq|tgs|tgr|help-tags/);
+        assert.match(sets[rating], /<\/fieldset>\s*$/, 'the tags section is not nested in the rating');
         assert.match(sets[rating], /name=enj/);
         assert.equal(sets[rating].match(/data-rating-part/g).length, 4);
         assert.match(sets[tags], /^ class=level-tags><legend>Tags<button type=button class=help-tip popovertarget=help-tags /);
