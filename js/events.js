@@ -177,7 +177,12 @@ const ACTIONS = {
     'ranking-all': () => setRankingAll(),
     'compare-view': a => setCompareView(a.dataset.v),
     'compare-kind': a => setComparisonKind(a.dataset.v),
+    'estimate-path': a => showEstimatePath(a.dataset.v),
+    'estimate-cancel': () => showEstimatePath(null),
+    'estimate-kind': a => setEstimateOwnKind(a.dataset.v),
     'estimate-own': (a, id) => chooseOwnEstimate(id),
+    'estimate-form': a => openFormEstimate(a.form),
+    'estimate-close': () => closeFormEstimate(),
     'estimate-clear': () => clearEstimate(),
     'estimate-page': a => setEstimatePage(+a.dataset.v),
     'estimate-use': a => useEstimatePosition(+a.dataset.v),
@@ -675,7 +680,7 @@ document.body.oninput = e => {
         ui.estimate.position = e.target.value;
     if (e.target.id == 'gdq')
         scheduleLevelSearch();
-    if (e.target.id == 'gdq' && e.target.form?.id == 'estimate-search')
+    if (e.target.id == 'est-own-q')
         renderEstimateOwnMatches(e.target.value);
     if (e.target.id == 'q')
         setListQuery(e.target);

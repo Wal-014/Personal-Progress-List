@@ -12,19 +12,27 @@ function estimateSuggestionText(suggestion) {
     return t(suggestion.from == suggestion.to ? 'estRankOne' : 'estRankRange').replace('{from}', suggestion.from).replace('{to}', suggestion.to);
 }
 
+/** What placing does: over a level form it fills the form's position; a saved level moves or is placed; a new one is offered to its list. */
+function estimatePlaceCopy(level, ranks) {
+    if (ui.estimate.form)
+        return { title: t('estFormPlace'), action: t('estDoUse') };
+    if (isOwnLevel(level))
+        return { title: t('estPlace'), action: t(ranks.has(level.id) ? 'estDoMove' : 'estDoPlace') };
+    return { title: t('estAddAsk').replace('{kind}', t(level.kind)), note: t('estAddText'), action: t('estDoAdd') };
+}
+
 /** Position field and action for a level with references. Read-only profiles have none. */
 function estimatePlace({ level, groups }) {
     if (!groups || !canEdit())
         return '';
     const ranks = personalRanks(level.kind), maximum = maxRankPosition(level.kind, level.id);
-    const suggestion = suggestedPosition(groups.closest, ranks);
-    const action = t(!isOwnLevel(level) ? 'estDoAdd' : ranks.has(level.id) ? 'estDoMove' : 'estDoPlace');
-    return `<form id=estimate-place class=estimate-place><h3>${t('estPlace')}</h3><p class=by>${estimateSuggestionText(suggestion)}</p><div><label for=est-position>${t('pos')}</label><input id=est-position name=position type=number min=1 max=${maximum} step=1 required inputmode=numeric aria-describedby=est-position-hint value="${escapeHtml(estimatePosition(suggestion, maximum))}"><small id=est-position-hint class=by>${rankPositionHint(maximum)}</small></div><button type=submit class=pri>${action}</button></form>`;
+    const suggestion = suggestedPosition(groups.closest, ranks), { title, note, action } = estimatePlaceCopy(level, ranks);
+    return `<form id=estimate-place class=estimate-place><h3>${title}</h3>${note ? `<p class=by>${note}</p>` : ''}<p class=by>${estimateSuggestionText(suggestion)}</p><div><label for=est-position>${t('pos')}</label><input id=est-position name=position type=number min=1 max=${maximum} step=1 required inputmode=numeric aria-describedby=est-position-hint value="${escapeHtml(estimatePosition(suggestion, maximum))}"><small id=est-position-hint class=by>${rankPositionHint(maximum)}</small></div><button type=submit class=pri>${action}</button></form>`;
 }
 
 function useEstimatePosition(rank) {
     ui.estimate.position = String(rank);
-    const input = qs('#est-position');
+    const input = estimateNode('#est-position');
     input.value = rank;
     input.focus();
 }
@@ -84,5 +92,7 @@ function placeEstimatedLevel(form) {
     const position = Number(form.elements.position.value);
     if (!Number.isInteger(position) || position < 1 || position > maxRankPosition(level.kind, level.id))
         return form.reportValidity();
+    if (ui.estimate.form)
+        return useFormEstimatePosition(position);
     return isOwnLevel(level) ? placeOwnLevel(level, position) : addEstimatedLevel(level, position);
 }

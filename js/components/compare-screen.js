@@ -52,7 +52,7 @@ function renderComparison() {
 function compareScreen() {
     if (!profile.levels.length)
         return canEdit() ? emptyList({ icon: ICONS.navCompare, title: t('emptyListTitle'), text: t('compareEmptyText'), action: 'add' }) : `<p class=by>${t('publicNoLevels')}</p>`;
-    return `<div class=compare-screen>${statsSegments('compare-view', ui.compareView, [['lists', t('compareLists')], ['estimate', t('estimate')]], t('compare'))}${ui.compareView == 'estimate' ? estimateScreen() : `<div class=compare-lists>${comparisonHtml()}</div>`}</div>`;
+    return `<div class=compare-screen><div class=compare-views>${statsSegments('compare-view', ui.compareView, [['lists', t('compareViewLists')], ['estimate', t('compareViewEstimate')]], t('compare'))}</div>${ui.compareView == 'estimate' ? estimateScreen() : `<div class=compare-lists>${comparisonHtml()}</div>`}</div>`;
 }
 
 function setCompareView(view) {

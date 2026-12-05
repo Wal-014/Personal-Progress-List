@@ -219,6 +219,11 @@ function updateRankPositionRange(form) {
     qs('#fm-pos-hint').textContent = rankPositionHint(maximum);
 }
 
+/** Opens the estimate of the form's level over the form; its help says that nothing is saved by it. */
+function estimateRankAction() {
+    return `<div class=estimate-rank><button type=button class=xs-txt data-act=estimate-form aria-haspopup=dialog>${ICONS.navCompare} ${t('estRank')}</button>${helpTip('estRank', t('estRank'))}</div>`;
+}
+
 /** Form for adding a level or editing one. */
 function levelForm(level) {
     const kind = level?.kind || (isListTab() ? ui.tab : 'classic');
@@ -234,7 +239,7 @@ function levelForm(level) {
     return `<div class=box><h2${level ? ' tabindex=-1' : ''}>${level ? t('edit') : t('palAdd')}</h2><form id=fm data-id="${escapeHtml(level?.id)}">
 ${levelSearchBox()}
 ${section('s1', levelFields(levelData, true))}
-${section('s2', formField('pos', rankPosition, 'number', `min=1 max=${maximum} step=1 aria-describedby=fm-pos-hint`, rankPositionHint(maximum)) + ranks)}
+${section('s2', `<div class=position-field>${formField('pos', rankPosition, 'number', `min=1 max=${maximum} step=1 aria-describedby=fm-pos-hint`, rankPositionHint(maximum))}${estimateRankAction()}</div>` + ranks)}
 ${section('s3', `<div class=level-attempts>${attempts}</div><div class=level-times>${times}</div>${totals}`)}
 ${section('s4', formField('date', levelData.date, 'date') + formField('link', levelData.link))}
 <fieldset>${legend('s5')}<div class=grid>${formField('enj', levelData.enj, 'number', 'min=0 max=10 step=0.1 inputmode=decimal')}${ratingInput(levelData)}</div></fieldset>
