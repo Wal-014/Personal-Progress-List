@@ -48,6 +48,15 @@ const invalid = [
     ['wishlist_items', 'difficulty', 'unknown'], ['wishlist_items', 'rating', 'unknown'],
     ['wishlist_items', 'kind', 'unknown'], ['wishlist_items', 'status', 'unknown'],
     ['wishlist_items', 'progress', -1], ['wishlist_items', 'progress', 101],
+    ['wishlist_items', 'runs', null], ['wishlist_items', 'runs', {}], ['wishlist_items', 'runs', 'x'], ['wishlist_items', 'runs', [1]], ['wishlist_items', 'runs', [[]]],
+    ['wishlist_items', 'runs', [{ from: 30, to: 30, count: 1 }]], ['wishlist_items', 'runs', [{ from: 40, to: 30, count: 1 }]],
+    ['wishlist_items', 'runs', [{ from: -1, to: 30, count: 1 }]], ['wishlist_items', 'runs', [{ from: 0, to: 101, count: 1 }]],
+    ['wishlist_items', 'runs', [{ from: 1.5, to: 30, count: 1 }]], ['wishlist_items', 'runs', [{ from: '1', to: 30, count: 1 }]],
+    ['wishlist_items', 'runs', [{ from: 1, to: 30, count: 0 }]], ['wishlist_items', 'runs', [{ from: 1, to: 30, count: 1.5 }]],
+    ['wishlist_items', 'runs', [{ from: 1, to: 30, count: 1000001 }]], ['wishlist_items', 'runs', [{ from: 1, to: 30 }]],
+    ['wishlist_items', 'runs', [{ from: 1, to: 30, count: 1, extra: 1 }]], ['wishlist_items', 'runs', [{ from: 1, to: 30, count: null }]],
+    ['wishlist_items', 'runs', [{ from: 1, to: 30, count: 1 }, { from: 1, to: 30, count: 2 }]],
+    ['wishlist_items', 'runs', Array.from({ length: 201 }, (_, i) => ({ from: Math.floor(i / 3), to: 100 - i % 3, count: 1 }))],
     ['tags', 'name', ''], ['tags', 'name', 'x'.repeat(41)],
     ['tags', 'name', ' Tag '], ['tags', 'name', 'A\nB'],
     ['tags', 'color', '#12345g'], ['tags', 'position', -1]
@@ -140,13 +149,25 @@ describe('database constraints through the Data API', { skip: !enabled }, () => 
         const empty = Object.fromEntries(Object.keys(parts).map(part => [part, null]));
         const read = ['rating_gameplay', 'rating_creativity', 'rating_song', 'rating_decoration', 'liking'];
         for (const [fields, expected] of [[{ ...parts, liking: 8.125 }, [8.1, 8.1, 8.1, 8.2, 8.125]], [{ ...parts, rating_song: 0, liking: 6.1 }, [8.1, 8.1, 0, 8.2, 6.1]], [{ ...empty, liking: 10 }, [null, null, null, null, 10]]]) {
-            const { version } = ok(await client.from('levels').select('version').eq('id', 'level').single());
+            const { version } = ok(await client.from('levels').select('version').eq('user_id', userId).eq('id', 'level').single());
             const pushed = ok(await client.rpc('sync_push', { changes: [{ table: 'levels', key: { id: 'level' }, version, row: { id: 'level', ...fields } }] }));
             assert.equal(pushed.applied.length, 1, JSON.stringify(pushed));
             const synced = ok(await client.rpc('sync_pull')).levels.find(entry => entry.id === 'level');
             assert.deepEqual(read.map(column => synced[column]), expected);
             const seen = ok(await context.anon.from('levels').select('*').eq('user_id', userId).eq('id', 'level').single());
             assert.deepEqual(read.map(column => seen[column]), expected);
+        }
+    });
+
+    test('wishlist runs start empty, keep up to 200 distinct ranges at the boundaries, and sync and reach public profiles', async () => {
+        assert.deepEqual(ok(await client.from('wishlist_items').select('runs').eq('user_id', userId).eq('id', 'item').single()).runs, []);
+        const most = Array.from({ length: 200 }, (_, i) => ({ from: i % 50, to: 51 + Math.floor(i / 50), count: i ? 1 : 1000000 }));
+        for (const runs of [[{ from: 0, to: 100, count: 1 }, { from: 29, to: 80, count: 3 }], most, []]) {
+            const { version } = ok(await client.from('wishlist_items').select('version').eq('user_id', userId).eq('id', 'item').single());
+            const pushed = ok(await client.rpc('sync_push', { changes: [{ table: 'wishlist_items', key: { id: 'item' }, version, row: { id: 'item', wishlist_id: 'wishlist', name: 'Item', runs } }] }));
+            assert.equal(pushed.applied.length, 1, JSON.stringify(pushed));
+            assert.deepEqual(ok(await client.rpc('sync_pull')).wishlist_items.find(entry => entry.id === 'item').runs, runs);
+            assert.deepEqual(ok(await context.anon.from('wishlist_items').select('runs').eq('user_id', userId).eq('id', 'item').single()).runs, runs);
         }
     });
 

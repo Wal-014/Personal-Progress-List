@@ -16,7 +16,7 @@ function device() {
         addEventListener: (name, work) => { if (name === 'close') closeListeners.push(work); },
         showModal() {}, close() { closed++; for (const work of closeListeners.splice(0)) work(); }, remove() {} };
     const document = { body: {}, querySelector: selector => nodes[selector] || null, addEventListener() {} };
-    const env = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/account.js', 'js/cloud-model.js', ...syncScripts, 'js/demonlist.js', 'js/api.js', 'js/ranking-sync.js', 'js/notifications.js', 'js/components/dialogs.js', 'js/components/local-data.js', 'js/components/home.js', 'js/components/shell.js', 'js/components/account-ui.js', 'js/components/help-tip.js', 'js/events.js'], {
+    const env = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js', 'js/account.js', 'js/cloud-model.js', ...syncScripts, 'js/demonlist.js', 'js/api.js', 'js/ranking-sync.js', 'js/notifications.js', 'js/components/dialogs.js', 'js/components/local-data.js', 'js/components/home.js', 'js/components/shell.js', 'js/components/account-ui.js', 'js/components/help-tip.js', 'js/events.js'], {
         document, window: { addEventListener() {} }, localStorage: storage,
         queueMicrotask: task => tasks.push(task), setTimeout: task => tasks.push(task), clearTimeout() {},
         navigator: { onLine: true }, render() {}, renderTagSuggestions() {}, URL, Blob
@@ -297,6 +297,15 @@ for (const [field, input, expected] of [
     d.context.source = { ...data(), levels: [level('n1', { [field]: input })] };
     const result = plain(d.app('cleanMigrationData(source)'));
     assert.deepEqual(result.data.levels[0][field], expected);
+    assert.equal(result.adjusted, 1);
+});
+
+test('cleaning keeps valid wishlist runs as they are and drops or merges the rest once', () => {
+    const d = device(), valid = [{ from: 0, to: 40, count: 2 }, { from: 29, to: 80, count: 1 }];
+    const items = [{ id: 'ok', name: 'Ok', status: 'prog', runs: valid }, { id: 'bad', name: 'Bad', status: 'prog', runs: [...valid, { from: 50, to: 40, count: 1 }, { from: 29, to: 80, count: 3 }] }];
+    d.context.source = { ...data(), wishlists: [{ id: 'w1', name: 'Wish', items }] };
+    const result = plain(d.app('cleanMigrationData(source)'));
+    assert.deepEqual(result.data.wishlists[0].items.map(item => item.runs), [valid, [{ from: 0, to: 40, count: 2 }, { from: 29, to: 80, count: 4 }]]);
     assert.equal(result.adjusted, 1);
 });
 

@@ -117,6 +117,7 @@ const ACTIONS = {
     asignout: a => signOutFromMenu(a),
     csync: () => retryCloudSync(),
     backtop: () => backToTop(),
+    thumbview: a => openThumbnailViewer(a),
     tab(a) {
         ui.tab = a.dataset.v;
         resetListFilters();
@@ -151,12 +152,7 @@ const ACTIONS = {
         renderList();
         qs('.lh .ms summary')?.focus();
     },
-    step(a) {
-        const i = a.parentNode.querySelector('input'), mn = i.min === '' ? -1e9 : +i.min, mx = i.max === '' ? 1e9 : +i.max;
-        const step = Number(i.step) || 1, precision = (String(step).split('.')[1] || '').length;
-        i.value = Number(Math.max(mn, Math.min(mx, Math.round(((+i.value || 0) + +a.dataset.d * step) / step) * step)).toFixed(precision));
-        i.dispatchEvent(new Event('input', { bubbles: true }));
-    },
+    step: a => stepNumberInput(a.parentNode.querySelector('input'), +a.dataset.d),
     lang(a) {
         if (cloudUser) {
             applyCloudSettings({ lang: a.dataset.v });
@@ -181,7 +177,12 @@ const ACTIONS = {
     'ranking-all': () => setRankingAll(),
     'compare-view': a => setCompareView(a.dataset.v),
     'compare-kind': a => setComparisonKind(a.dataset.v),
+    'estimate-path': a => showEstimatePath(a.dataset.v),
+    'estimate-cancel': () => showEstimatePath(null),
+    'estimate-kind': a => setEstimateOwnKind(a.dataset.v),
     'estimate-own': (a, id) => chooseOwnEstimate(id),
+    'estimate-form': a => openFormEstimate(a.form),
+    'estimate-close': () => closeFormEstimate(),
     'estimate-clear': () => clearEstimate(),
     'estimate-page': a => setEstimatePage(+a.dataset.v),
     'estimate-use': a => useEstimatePosition(+a.dataset.v),
@@ -335,6 +336,9 @@ const ACTIONS = {
         });
     },
     wstatus: (a, id) => setWishlistStatus(id, a.dataset.v),
+    wrunadd: a => addWishlistRun(a),
+    wrunless: a => takeBackWishlistRun(a, false),
+    wrundel: a => takeBackWishlistRun(a, true),
     wask: (a, id) => askTransfer(currentWishlist().items.find(i => i.id == id), false),
     wto: (a, id) => transferWishlistItem(id, a.dataset.v)
 };
@@ -679,7 +683,7 @@ document.body.oninput = e => {
         ui.estimate.position = e.target.value;
     if (e.target.id == 'gdq')
         scheduleLevelSearch();
-    if (e.target.id == 'gdq' && e.target.form?.id == 'estimate-search')
+    if (e.target.id == 'est-own-q')
         renderEstimateOwnMatches(e.target.value);
     if (e.target.id == 'q')
         setListQuery(e.target);
@@ -772,6 +776,7 @@ document.addEventListener('toggle', e => {
         optionsPanel.querySelector('label:not([hidden]) input')?.focus({ preventScroll: true });
 }, true);
 document.addEventListener('focusout', e => durationBlur(e));
+document.addEventListener('toggle', e => e.target.matches?.('.wruns') && rememberRunHistory(e.target), true);
 document.addEventListener('toggle', openedHelp, true);
 document.addEventListener('pointerover', hoverHelp);
 document.addEventListener('pointerout', hoverHelp);
@@ -857,6 +862,10 @@ document.onkeydown = e => {
     if ((e.key == 'Enter' || e.key == ' ') && e.target.matches('[role=button]')) {
         e.preventDefault();
         e.target.click();
+    }
+    if (e.key == 'Enter' && e.target.dataset.run != null) {
+        e.preventDefault();
+        e.target.closest('.run-add').querySelector('[data-act=wrunadd]').click();
     }
     if (e.key == 'Enter' && e.target.id == 'tgq') {
         e.preventDefault();

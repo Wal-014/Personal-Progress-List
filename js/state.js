@@ -36,7 +36,11 @@ let viewing = null;
 
 const canEdit = () => !viewing;
 
-const emptyEstimate = () => ({ id: null, level: null, attempts: '', seconds: null, page: 0, position: '' });
+/**
+ * The estimator's state. `path` is the user's choice, 'scratch' or 'own', or null before it; `ownKind` is the list searched on the own path.
+ * `form` is the level form that opened the estimator over itself, or null on the Compare screen.
+ */
+const emptyEstimate = () => ({ path: null, ownKind: 'classic', form: null, id: null, level: null, attempts: '', seconds: null, page: 0, position: '' });
 
 /** Interface state: screen, selection, search, statistics views (rankings, comparison, timeline), theme and language. */
 let ui = {
@@ -178,6 +182,11 @@ function ensureProfileDefaults() {
                 delete i.kind;
             if (!Number.isInteger(i.pct) || i.pct < 0 || i.pct > 100)
                 delete i.pct;
+            const runs = cleanRuns(i.runs);
+            if (runs.length)
+                i.runs = runs;
+            else
+                delete i.runs;
         });
     });
     let tagsChanged = !profile.tags;

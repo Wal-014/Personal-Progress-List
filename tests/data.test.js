@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
 // state.js and api.js read localStorage when they load, so an empty one is provided
-const { context, app } = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/demonlist.js', 'js/api.js'], { localStorage: {} });
+const { context, app } = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js', 'js/demonlist.js', 'js/api.js'], { localStorage: {} });
 
 test('an unreadable AREDL cache is dropped instead of breaking every AREDL lookup', () => {
     for (const [stored, expected] of [['{broken', []], ['{"k":"d"}', []], ['[{"k":"d","i":1}]', [{ k: 'd', i: 1 }]]]) {
-        const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/demonlist.js', 'js/api.js'], { localStorage: { gar: stored } });
+        const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js', 'js/demonlist.js', 'js/api.js'], { localStorage: { gar: stored } });
         assert.deepEqual(JSON.parse(JSON.stringify(fresh.app('aredlCache'))), expected, stored);
     }
 });
@@ -108,7 +108,7 @@ test('AREDL name lookups use the replacement cache and drop names from the previ
 
 test('AREDL name lookups normalize each cached name once per array on first use', () => {
     const normalized = [];
-    const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/demonlist.js', 'js/api.js'], {
+    const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js', 'js/demonlist.js', 'js/api.js'], {
         localStorage: {}, recordNormalization: name => normalized.push(name)
     });
     fresh.app(`(() => {
@@ -162,7 +162,7 @@ test('ensureProfileDefaults appends missing level tags with the next palette col
     let writes = 0;
     const localStorage = {};
     Object.defineProperty(localStorage, 'gdp', { set: value => { localStorage.saved = value; writes++; } });
-    const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js'], { localStorage });
+    const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js'], { localStorage });
     fresh.app(`store = { cur: 'p', profs: { p: { data: {
         levels: [{ id: 'n1', tags: ['Existing', 'Missing', 'Shared'] }, { id: 'n2', tags: ['Shared', 'Last'] }],
         order: { classic: [], platform: [] }, wishlists: [],
@@ -184,7 +184,7 @@ test('ensureProfileDefaults removes repeated level tags in first-occurrence orde
     let writes = 0;
     const localStorage = {};
     Object.defineProperty(localStorage, 'gdp', { set: value => { localStorage.saved = value; writes++; } });
-    const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js'], { localStorage });
+    const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js'], { localStorage });
     fresh.app(`store = { cur: 'p', profs: { p: { data: {
         levels: [{ id: 'n', tags: ['B', 'A', 'B', 'A', 'B'] }],
         order: { classic: [], platform: [] }, wishlists: [],
@@ -201,7 +201,7 @@ test('ensureProfileDefaults leaves consistent tags unchanged without saving', ()
     let writes = 0;
     const localStorage = {};
     Object.defineProperty(localStorage, 'gdp', { set: () => { writes++; } });
-    const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js'], { localStorage });
+    const fresh = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js'], { localStorage });
     fresh.app(`profile = { ratingScale: 10, firstStepsRetired: true,
         levels: [{ id: 'n1', tags: ['B', 'A'], deaths: {} }, { id: 'n2', tags: [], deaths: {} }],
         order: { classic: [], platform: [] }, wishlists: [],

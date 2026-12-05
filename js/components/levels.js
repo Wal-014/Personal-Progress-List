@@ -155,7 +155,7 @@ function detail(level) {
     const externalRank = level.ar?.s == 'r' && level.ar.p == null ? t('listRankListed') : aredlTopValue(level.ar);
     const ranks = fact(level.kind == 'platform' ? 'AREPL' : 'AREDL', externalRank) + (level.kind == 'platform' ? '' : fact('GDL', level.gdl == null ? '—' : '#' + level.gdl))
         + `<div><dt>NLW</dt><dd id=nlw-detail>${nlwReadout(level)}</dd></div>`;
-    return `<div class="box level-detail">${thumbnail ? `<div class=hero data-th="${escapeHtml(thumbnail)}" data-th-small="${escapeHtml(thumbUrl(level))}"></div>` : ''}<h2 id=level-panel-heading tabindex=-1>${escapeHtml(level.name)}</h2>
+    return `<div class="box level-detail">${thumbnail ? thumbnailTrigger(thumbnail, thumbUrl(level), level.name) : ''}<h2 id=level-panel-heading tabindex=-1>${escapeHtml(level.name)}</h2>
 <div class=level-identity><dl>${identity}</dl></div><dl class=detail-ranks>${ranks}</dl>
 <div${sections ? ' class=dgrid' : ''}>${sections || `<p class=by>${t('noAdditionalDetails')}</p>`}
 </div><div class="dgb level-action-bar"><button type=button data-act=lvclose>${t('close')}</button> ${canEdit() ? `<button type=button class=blue data-act=edit data-id="${escapeHtml(level.id)}">${ICONS.actionEdit} ${t('edit')}</button>` : ''}</div></div>`;
@@ -181,7 +181,7 @@ function renderTagSuggestions() {
 }
 
 /** Level fields whose meaning is not obvious from their label. */
-const FIELD_HELP = new Set(['pos', 'ap', 'gdl', 'nlw', 'attN', 'attC', 'enj', 'tags', 'notes']);
+const FIELD_HELP = new Set(['pos', 'ap', 'gdl', 'nlw', 'attN', 'attC', 'enj', 'notes']);
 
 /** A field label, followed by its ? explanation when the field has one. */
 function fieldLabel(key, label, forId = 'fm-' + key) {
@@ -219,6 +219,11 @@ function updateRankPositionRange(form) {
     qs('#fm-pos-hint').textContent = rankPositionHint(maximum);
 }
 
+/** Opens the estimate of the form's level over the form; its help says that nothing is saved by it. */
+function estimateRankAction() {
+    return `<div class=estimate-rank><button type=button class=xs-txt data-act=estimate-form aria-haspopup=dialog>${ICONS.navCompare} ${t('estRank')}</button>${helpTip('estRank', t('estRank'))}</div>`;
+}
+
 /** Form for adding a level or editing one. */
 function levelForm(level) {
     const kind = level?.kind || (isListTab() ? ui.tab : 'classic');
@@ -234,10 +239,11 @@ function levelForm(level) {
     return `<div class=box><h2${level ? ' tabindex=-1' : ''}>${level ? t('edit') : t('palAdd')}</h2><form id=fm data-id="${escapeHtml(level?.id)}">
 ${levelSearchBox()}
 ${section('s1', levelFields(levelData, true))}
-${section('s2', formField('pos', rankPosition, 'number', `min=1 max=${maximum} step=1 aria-describedby=fm-pos-hint`, rankPositionHint(maximum)) + ranks)}
+${section('s2', `<div class=position-field>${formField('pos', rankPosition, 'number', `min=1 max=${maximum} step=1 aria-describedby=fm-pos-hint`, rankPositionHint(maximum))}${estimateRankAction()}</div>` + ranks)}
 ${section('s3', `<div class=level-attempts>${attempts}</div><div class=level-times>${times}</div>${totals}`)}
 ${section('s4', formField('date', levelData.date, 'date') + formField('link', levelData.link))}
-<fieldset>${legend('s5')}<div class=grid>${formField('enj', levelData.enj, 'number', 'min=0 max=10 step=0.1 inputmode=decimal')}${ratingInput(levelData)}</div>${fieldLabel('tags', t('tags'), 'tgq')}<input id=tgq placeholder="${t('tgs')}" autocomplete=off maxlength=${TAG_NAME_LIMIT}><div id=tgr class=tgr></div><div id=tgs>${(levelData.tags || []).map(tagChip).join('')}</div></fieldset>
+<fieldset>${legend('s5')}<div class=grid>${formField('enj', levelData.enj, 'number', 'min=0 max=10 step=0.1 inputmode=decimal')}${ratingInput(levelData)}</div></fieldset>
+<fieldset class=level-tags>${legend('tags')}<label for=tgq>${t('tagSearch')}</label><input id=tgq placeholder="${t('tgs')}" autocomplete=off maxlength=${TAG_NAME_LIMIT}><div id=tgr class=tgr></div><div id=tgs>${(levelData.tags || []).map(tagChip).join('')}</div></fieldset>
 <fieldset>${legend('s6')}${fieldLabel('notes', t('notes'))}<textarea id=fm-notes name=notes rows=3 maxlength=${NOTES_LIMIT} aria-describedby=fm-notes-hint>${escapeHtml(levelData.notes)}</textarea><small id=fm-notes-hint class=by>${t('notesLimit').replace('{n}', NOTES_LIMIT.toLocaleString(ui.lang))}</small>${deathsInput(levelData.deaths)}</fieldset>
 <div class="dgb level-action-bar">${level ? `<button type=button class=dg data-act=del data-id="${escapeHtml(level.id)}">${t('del')}</button>` : ''} <button type=button data-act=${level ? 'lvclose' : 'close'}>${t('close')}</button> <button type=submit class=pri>${t('save')}</button></div></form></div>`;
 }

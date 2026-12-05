@@ -405,6 +405,18 @@ input:user-invalid, select:user-invalid, textarea:user-invalid {
   --chip-highlight: 26%;
 }
 
+/* A chosen tag is filled with its colour and edged with it; a suggestion is only outlined, so the two read apart at a glance. */
+#tgs .chip {
+  --chip-highlight: 46%;
+  border-color: var(--candy);
+  font-weight: 700;
+}
+#tgr .chip:not(.tag-create) {
+  --chip-highlight: 0%;
+  border-color: color-mix(in oklab, var(--candy) 60%, transparent);
+  color: var(--color-text-muted);
+}
+
 /* Creating a tag is an action, not a tag: accent colour and a dashed edge set it apart from the suggestions. */
 .chip.tag-create {
   --tag-color: var(--color-accent);
@@ -1440,6 +1452,7 @@ dialog.modal::backdrop {
 .rcol { container: level-panel / inline-size; }
 
 .box .hero {
+  width: 100%;
   height: clamp(100px, 30cqi, 120px);
   margin: 0 0 12px;
   border: 3px solid #000;
@@ -1448,6 +1461,68 @@ dialog.modal::backdrop {
   /* The small copy is usually cached from the list cards, so it shows while the full image loads and stays if the full image fails. */
   background-image: var(--th), var(--th-small, none);
 }
+
+/* The thumbnail opens the viewer; the badge says so without covering much of the picture. */
+.box button.hero {
+  position: relative;
+  display: block;
+  padding: 0;
+  cursor: zoom-in;
+}
+.hero-zoom {
+  position: absolute;
+  right: var(--space-8);
+  bottom: var(--space-8);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 12, .62);
+  opacity: .8;
+}
+
+.hero-zoom .i { width: 20px; height: 20px; }
+.hero:focus-visible .hero-zoom { opacity: 1; }
+
+/* ===== Thumbnail viewer ===== */
+dialog.modal:has(> .thumb-viewer) { --dialog-gutter: var(--space-16); }
+
+/* As wide as the dialog allows while a 16:9 picture still fits its height. */
+.thumb-viewer {
+  position: relative;
+  width: min(100%, calc((100dvh - 2 * var(--dialog-gutter)) * 16 / 9));
+  margin: auto;
+}
+
+.thumb-viewer img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border: 1px solid var(--metal-edge, var(--color-border));
+  border-radius: 10px;
+  background: #000 var(--th-small, none) center / contain no-repeat;
+}
+
+.thumb-close {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 12, .72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thumb-viewer { animation: thumb-viewer-enter 160ms var(--motion-easing); }
+}
+
+@keyframes thumb-viewer-enter { from { opacity: 0; transform: scale(.97); } }
 
 /* With room for it, the thumbnail moves beside the name and the identity instead of pushing them down. */
 @container level-panel (width >= 28rem) {
@@ -1704,6 +1779,15 @@ input.ro {
   grid-column: 1 / -1;
   max-width: 28rem;
 }
+
+/* The estimate button sits under the position it can fill, apart from its hint. The gap clears the help button's 12px side ring. */
+.estimate-rank { display: flex; align-items: center; gap: var(--space-12); margin-top: var(--space-8); }
+.estimate-rank > [data-act] { min-height: var(--size-control); }
+
+/* The estimate opens above the level form, which stays as it was underneath. */
+/* Wide enough for the references' one-row layout of the estimate container. */
+dialog.estimate-overlay > .box { width: min(100%, 48rem); max-width: none; }
+dialog.estimate-overlay h2 { margin-top: 0; }
 
 /* Fits a seven-digit count such as 1000000 between the step buttons without stretching across the row. */
 .level-attempts .num {
@@ -2468,7 +2552,14 @@ legend:has(> .help-tip) {
   grid-template-columns: minmax(0, 1fr);
   height: 100%;
 }
-.compare-screen > .gdseg { margin-block-end: var(--space-12); }
+/* Compare and Estimate are the screen's two views, so their switch reads as its title, not as a filter. */
+.compare-views { margin-block-end: var(--space-16); }
+.compare-views > .gdseg { flex-wrap: nowrap; gap: var(--space-8); }
+.compare-views > .gdseg > button {
+  flex: 1 1 0;
+  min-height: 48px;
+  font: 700 1.125rem/1.2 var(--font-display);
+}
 .compare-lists {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -2549,6 +2640,30 @@ legend:has(> .help-tip) {
 }
 /* The end padding keeps the help button's wider hit ring inside the screen. */
 .estimate-note { display: flex; align-items: center; gap: var(--space-8); margin: 0 0 var(--space-12); padding-inline-end: var(--space-12); }
+/* The two paths are large choices that say what each one does; nothing else shows until one is picked. */
+.estimate-question { margin: 0 0 var(--space-12); }
+.estimate-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-12); }
+.estimate-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  justify-content: stretch;
+  gap: var(--space-12);
+  min-height: 96px;
+  padding: var(--space-16);
+  text-align: start;
+  border-radius: var(--radius-card);
+}
+.estimate-choice > .i { width: 28px; height: 28px; color: var(--color-accent); }
+.estimate-choice > span { display: grid; gap: var(--space-4); }
+.estimate-choice strong { font: 700 1.125rem/1.3 var(--font-display); }
+.estimate-choice strong + span { color: var(--color-text-muted); font: 500 .9375rem/1.45 var(--font-ui); }
+/* The chosen path stays named above its search, with the way back beside it. */
+.estimate-path { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); margin-block-end: var(--space-12); }
+.estimate-step { color: var(--color-accent); font: 700 1.125rem/1.3 var(--font-display); }
+.estimate-path > button { min-height: var(--size-control); }
+.estimate-own-search { display: grid; gap: var(--space-8); justify-items: start; }
+.estimate-own-search > input { width: min(100%, 28rem); }
 .estimate-own { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-8); }
 .estimate-own:empty { display: none; }
 .estimate-own > p { flex: 1 0 100%; margin: 0; }
@@ -3143,8 +3258,78 @@ legend:has(> .help-tip) {
   }
 }
 
+/* ===== Wishlist runs ===== */
+/* The progress from 0% and each run's added stretch sit at their places on the track; the bare track is what nothing covers. */
+.run-bar { position: relative; }
+.run-bar > i {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--from) * 1%);
+  width: calc(var(--pct) * 1%);
+  min-width: 2px;
+}
+.s-prog .wprog .run-bar > .run-segment, .run-key-run { background: var(--color-accent); }
+/* A dark edge starts every run, so two runs that meet still read as two. */
+.run-bar > .run-segment { box-shadow: inset 2px 0 0 rgba(0, 0, 0, .65); }
+
+/* A card with runs gives their history a full row under the progress. */
+.wi > .wruns { grid-area: runs; min-width: 0; }
+.wi:has(> .wruns) {
+  grid-template-areas:
+    "grip tile info face status tools"
+    "grip tile prog face status tools"
+    "grip runs runs runs runs runs";
+}
+.wi:not(:has(> .grip)):has(> .wruns) {
+  grid-template-areas:
+    "tile info face status"
+    "tile prog face status"
+    "runs runs runs runs";
+}
+@media (max-width: 900px) {
+  .wi:has(> .wruns) {
+    grid-template-areas:
+      "grip tile info face"
+      "status status status status"
+      "prog prog prog tools"
+      "runs runs runs runs";
+  }
+  .wi:not(:has(> .grip)):has(> .wruns) {
+    grid-template-areas:
+      "tile info face"
+      "status status status"
+      "prog prog prog"
+      "runs runs runs";
+  }
+}
+
+.wruns > summary {
+  width: fit-content;
+  min-height: 32px;
+  padding-inline: var(--space-4);
+  color: var(--fg);
+  font: 600 13px/32px var(--font-ui);
+  cursor: pointer;
+}
+.wruns[open] > summary { margin-bottom: var(--space-8); }
+.run-legend { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); margin: 0 0 var(--space-8); color: var(--fg); font-size: 12px; }
+.run-legend > span { display: inline-flex; align-items: center; gap: var(--space-4); }
+.run-legend i { display: inline-block; width: 16px; height: 8px; border: 1px solid #000; border-radius: 2px; }
+.run-key-base { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--fg) 20%, transparent) 3px 6px), var(--or); }
+.run-key-gap { background: rgba(255, 255, 255, .12); }
+.run-add { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-8); margin-bottom: var(--space-8); }
+.run-field { display: grid; gap: 2px; margin: 0; color: var(--fg); font-size: 12px; }
+.run-field input { width: 7ch; min-height: 36px; text-align: center; }
+.run-add > button { min-height: 36px; }
+.run-list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.run-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); min-height: 36px; color: var(--fg); font-size: 13px; }
+.run-range { font-weight: 700; font-variant-numeric: tabular-nums; }
+.run-count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.run-flag { padding: 0 var(--space-8); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); color: var(--color-accent); font-size: 11px; font-weight: 700; }
+.run-actions { display: inline-flex; gap: var(--space-4); margin-inline-start: auto; }
+
 @media (pointer: coarse) {
-  .xs-txt, .wpct input, .wseg button {
+  .xs-txt, .wpct input, .wseg button, .wruns > summary, .run-field input, .run-add > button, .run-actions button {
     min-height: 44px;
   }
 
@@ -5556,6 +5741,8 @@ input[type=checkbox]:checked::after {
 }
 /* The four rating criteria read as one group under the overall rating they produce. */
 .rating-input {
+  container: rating / inline-size;
+  column-gap: inherit;
   grid-column: 1 / -1;
   padding-block-start: var(--space-12);
   border-block-start: 1px solid var(--color-border);
@@ -5572,11 +5759,21 @@ input[type=checkbox]:checked::after {
   font: 700 1.35rem/1.3 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
-/* Never three in a row, which would leave the fourth alone. */
+/* Enjoyment and the four criteria share one compact control, sized for a score such as 10.0. */
+#fm .num:has(> :is([name=enj], [data-rating-part])) {
+  grid-template-columns: 40px minmax(0, 4.5rem) 40px;
+  width: fit-content;
+}
+/* Two criteria per row, or all four when they fit: never three, which would leave the fourth alone.
+ * The columns split like the section grid's, so on a narrow form a squeezed criterion stays as wide as enjoyment above it. */
 .rating-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 34%)), 1fr));
-  gap: var(--space-12);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: var(--space-12);
+  column-gap: inherit;
+}
+@container rating (width >= 44rem) {
+  .rating-fields { grid-template-columns: repeat(4, max-content); }
 }
 .grid:has(> .rating-detail dl) > .st { grid-column: 1 / -1; }
 .rating-detail > .rating-state { margin-top: var(--space-4); text-transform: none; }
@@ -6021,7 +6218,7 @@ body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none
   :hover:where(:not(:disabled, [aria-disabled=true], [aria-busy=true], [aria-current], [aria-pressed=true],
     [aria-selected=true], [aria-expanded=true], .sel, .death-chip, :focus-visible, :active, details[open] > summary,
     .ms:has(:checked) > summary, :has(> :is(:checked, :disabled, [aria-disabled=true], [aria-busy=true], :focus-visible)))) {
-    &:is(button, summary, [role=button], .share-open):not(:where(.lv, .hcard, .trig, .stat-card, .gdc, .chip, .htext, a:not(.share-open))) {
+    &:is(button, summary, [role=button], .share-open):not(:where(.lv, .hcard, .trig, .stat-card, .gdc, .chip, .htext, .hero, a:not(.share-open))) {
       background-color: var(--hover-surface);
       border-color: var(--hover-edge);
       --rim-angle: 140deg;
@@ -6070,6 +6267,7 @@ body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none
     }
 
     &.chip { --chip-highlight: 26%; }
+    #tgs > &.chip { --chip-highlight: 58%; }
     :is(.mode-switch, .gdseg, .wseg) > &:is(button) { background-color: var(--hover-menu); }
     &:is(a[href], a[role=button]):not(.share-open) { color: var(--hover-menu-ink); }
     .profile-swatch:not([data-selected=true]) > &:is(input:not(:checked)) { border-color: var(--hover-edge); }
@@ -6080,6 +6278,7 @@ body:has(dialog[open], .shell-sidebar[data-open=true]) .back-top { display: none
   }
 
   .hist b:hover i { background-color: var(--color-warning); }
+  .hero:hover .hero-zoom { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

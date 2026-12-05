@@ -7,7 +7,7 @@ function fixture({ localStorage = {}, ...extra } = {}) {
     const item = { id: 'i1', name: 'A $& <level>', levelId: '42', creator: 'Maker', diff: 'Hard', rating: 'epic', status: 'prog', pct: 63 };
     const wishlist = { id: 'w1', name: 'Goals', items: [item] };
     nodes.set('#md', { innerHTML: '' });
-    const f = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/sheet.js', 'js/demonlist.js', 'js/components/faces.js', 'js/components/empty-list.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/wishlists.js', 'js/notifications.js', 'js/components/search.js', 'js/components/dialogs.js', 'js/events.js'], {
+    const f = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js', 'js/sheet.js', 'js/demonlist.js', 'js/components/faces.js', 'js/components/empty-list.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/wishlists.js', 'js/components/wishlist-runs-ui.js', 'js/notifications.js', 'js/components/search.js', 'js/components/dialogs.js', 'js/events.js'], {
         profile: { levels: [], order: { classic: [], platform: [] }, tags: [], wishlists: [wishlist] },
         ui: { tab: 'wish', wl: 'w1', lang: 'en', wishFx: null },
         document: { body: {}, querySelector: s => nodes.get(s) || null, querySelectorAll: () => [], addEventListener() {} },
@@ -84,7 +84,7 @@ test('fillFromSheet fills kind without overwriting an existing kind', () => {
 });
 
 test('ensureProfileDefaults removes invalid kinds and percentages from imported data', () => {
-    const f = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js'], { localStorage: {} });
+    const f = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js'], { localStorage: {} });
     f.app(`profile = emptyProfile(); profile.wishlists = [{ id: 'w', items: [
         { id: 'a', name: 'A', kind: 'classic', pct: 0 },
         { id: 'b', name: 'B', kind: 'platform', pct: 100 },
@@ -102,6 +102,23 @@ test('ensureProfileDefaults removes invalid kinds and percentages from imported 
         assert.equal('kind' in item, false);
         assert.equal('pct' in item, false);
     }
+});
+
+test('ensureProfileDefaults keeps valid runs, drops the rest of each history and leaves no empty one behind', () => {
+    const f = loadScripts(['js/config.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js'], { localStorage: {} });
+    f.app(`profile = emptyProfile(); profile.wishlists = [{ id: 'w', items: [
+        { id: 'a', name: 'A', status: 'prog', runs: [{ from: 29, to: 80, count: 2 }, { from: 90, to: 80, count: 1 }, { from: 29, to: 80, count: 1 }] },
+        { id: 'b', name: 'B', status: 'done', runs: [{ from: 0, to: 100, count: 1 }] },
+        { id: 'c', name: 'C', status: 'prog', runs: [{ from: 'x' }] },
+        { id: 'd', name: 'D', status: 'todo', runs: [] },
+        { id: 'e', name: 'E', status: 'prog', runs: 'broken' }
+    ] }]; ensureProfileDefaults()`);
+    const items = JSON.parse(JSON.stringify(f.app('profile.wishlists[0].items')));
+    assert.deepEqual(items[0].runs, [{ from: 29, to: 80, count: 3 }]);
+    assert.deepEqual(items[1].runs, [{ from: 0, to: 100, count: 1 }], 'a finished level keeps its history');
+    for (const item of items.slice(2))
+        assert.equal('runs' in item, false);
+    assert.deepEqual(items.map(item => item.name), ['A', 'B', 'C', 'D', 'E']);
 });
 
 test('setWishlistStatus leaves a repeated state untouched', () => {
@@ -173,14 +190,18 @@ for (const status of ['todo', 'done'])
 
 for (const [value, expected] of [['-5', 0], ['150', 100], ['63.6', 64], ['', 0]])
     test(`setWishlistPercent normalizes ${JSON.stringify(value)} and updates without rendering`, () => {
-        const f = fixture(), properties = {};
-        const bar = { dataset: {}, style: { setProperty: (name, value) => { properties[name] = value; } } };
-        const input = { dataset: { wp: 'i1' }, value, closest: () => ({ querySelector: () => bar }) };
+        const f = fixture(), parts = { '.wprog .pb': {}, '.run-list': {} };
+        f.item.runs = [{ from: 70, to: 90, count: 2 }];
+        const input = { dataset: { wp: 'i1' }, value, closest: () => ({ querySelector: selector => parts[selector] }) };
         f.app('setWishlistPercent')(input);
         assert.equal(f.item.pct, expected);
         assert.equal(String(input.value), String(expected));
-        assert.deepEqual(properties, { '--pct': expected });
-        assert.equal(bar.dataset.pct, expected);
+        const base = expected ? `<i class=run-base data-from="0" data-pct="${expected}"` : '';
+        assert.equal(parts['.wprog .pb'].outerHTML.includes(base), true);
+        assert.equal(/class=run-base/.test(parts['.wprog .pb'].outerHTML), expected > 0, 'no progress from 0% draws no base');
+        assert.equal(parts['.wprog .pb'].outerHTML.includes('data-from="70" data-pct="20"'), expected < 90, 'the run shows while it adds coverage');
+        assert.match(parts['.run-list'].outerHTML, /^<ol class=run-list><li( class=run-shown)?><span class=run-range>70% → 90%<\/span>/);
+        assert.equal(parts['.run-list'].outerHTML.includes('In the bar'), expected < 90);
         assert.deepEqual(f.calls, ['save']);
     });
 
@@ -686,3 +707,120 @@ for (const kind of ['classic', 'platform'])
         f.app('transferWishlistItem')('i1', kind);
         assert.equal(f.context.profile.levels[0].gdl, kind == 'classic' ? 387 : null);
     });
+
+const runInputs = (from, to) => {
+    const field = value => ({ value, message: '', reported: 0, setCustomValidity(message) { this.message = message; }, reportValidity() { this.reported++; return false; } });
+    const inputs = { '[data-run=from]': field(from), '[data-run=to]': field(to) };
+    return { inputs, button: { dataset: { id: 'i1' }, closest: () => ({ querySelector: selector => inputs[selector] }) } };
+};
+
+test('an in-progress card draws the progress from 0%, the runs that extend it and every recorded range in its history', () => {
+    const f = fixture();
+    f.item.pct = 43;
+    f.item.runs = [{ from: 64, to: 100, count: 1 }, { from: 29, to: 80, count: 3 }, { from: 30, to: 40, count: 1 }, { from: 0, to: 20, count: 2 }];
+    const html = f.app('wishlistCard')(f.item);
+    assert.deepEqual([...html.matchAll(/<i class=(run-base|run-segment) data-from="(\d+)" data-pct="(\d+)" title="([^"]+)"/g)].map(match => match.slice(1)),
+        [['run-base', '0', '43', 'From 0% · 43%'], ['run-segment', '43', '37', '29% → 80% · ×3'], ['run-segment', '80', '20', '64% → 100% · ×1']]);
+    assert.match(html, /<div class="pb run-bar" role=img aria-label="From 0% 0–43%, 43–80% \(29% → 80%\), 80–100% \(64% → 100%\)">/);
+    const history = html.match(/<ol class=run-list>(.*?)<\/ol>/)[1];
+    assert.deepEqual([...history.matchAll(/<li( class=run-shown)?><span class=run-range>([^<]+)<\/span><span class=run-count>×(\d+)<\/span>/g)].map(([, shown, range, count]) => [range, +count, !!shown]),
+        [['0% → 20%', 2, false], ['29% → 80%', 3, true], ['30% → 40%', 1, false], ['64% → 100%', 1, true]]);
+    assert.equal((history.match(/In the bar/g) || []).length, 2);
+    assert.match(html, /<summary>Runs · 4<\/summary><p class=run-legend>.*From 0%.*Runs that extend the progress.*Not covered/);
+    assert.match(html, /<input type=number min=0 max=99 step=1 inputmode=numeric data-run=from data-id="i1">.*<input type=number min=1 max=100 step=1 inputmode=numeric data-run=to data-id="i1">.*data-act=wrunadd data-id="i1">/);
+    assert.equal((html.match(/data-act=wrunless/g) || []).length, 2, 'only ranges reached more than once can lose one');
+    assert.equal((html.match(/data-act=wrundel/g) || []).length, 4);
+});
+
+test('read-only cards show the bar and the history without editing, and other statuses keep runs without showing them', () => {
+    const f = fixture();
+    f.item.runs = [{ from: 70, to: 90, count: 1 }];
+    f.app("viewing = { username: 'visitor' }");
+    const html = f.app('wishlistCard')(f.item);
+    assert.match(html, /data-from="70" data-pct="20"/);
+    assert.match(html, /<details class=wruns><summary>Runs · 1<\/summary>/);
+    assert.doesNotMatch(html, /data-run=|data-act=wrun/);
+    delete f.item.runs;
+    assert.doesNotMatch(f.app('wishlistCard')(f.item), /class=wruns/, 'nothing to show to a visitor');
+    f.app('viewing = null');
+    assert.match(f.app('wishlistCard')(f.item), /<p class=by>No runs yet\./);
+    f.item.runs = [{ from: 70, to: 90, count: 1 }];
+    for (const status of ['todo', 'done']) {
+        f.item.status = status;
+        assert.doesNotMatch(f.app('wishlistCard')(f.item), /class=wruns|run-bar/);
+        assert.equal(f.item.runs.length, 1);
+    }
+});
+
+test('a typed run is recorded, saved and announced; the same range again counts once more', () => {
+    const f = fixture();
+    for (const count of [1, 2]) {
+        const { button } = runInputs('29', '80');
+        f.app('addWishlistRun')(button);
+        assert.deepEqual(JSON.parse(JSON.stringify(f.item.runs)), [{ from: 29, to: 80, count }]);
+    }
+    assert.equal(f.item.pct, 63);
+    assert.deepEqual(f.calls.filter(call => call == 'save').length, 2);
+    assert.equal(f.calls.filter(call => call[0] == 'render').length, 2);
+    assert.equal(f.app('openRunHistories').has('i1'), true, 'the history stays open after the redraw');
+    const { button } = runInputs('0', '90');
+    f.app('addWishlistRun')(button);
+    assert.equal(f.item.pct, 90, 'a further run from 0% raises the progress from 0%');
+    assert.equal(f.item.status, 'prog');
+});
+
+test('a run that is not two whole percentages going up is explained on the end field and changes nothing', () => {
+    const f = fixture();
+    for (const [from, to, message] of [['80', '29', 'The end must be higher than the start.'], ['50', '50', 'The end must be higher than the start.'], ['1.5', '30', 'Use whole percentages from 0 to 100.'],
+        ['-1', '30', 'Use whole percentages from 0 to 100.'], ['0', '101', 'Use whole percentages from 0 to 100.'], ['', '30', 'Use whole percentages from 0 to 100.'], ['1e1', '30', 'Use whole percentages from 0 to 100.']]) {
+        const { button, inputs } = runInputs(from, to);
+        f.app('addWishlistRun')(button);
+        assert.equal(inputs['[data-run=to]'].message, message, `${from}–${to}`);
+        assert.equal(inputs['[data-run=to]'].reported, 1);
+    }
+    assert.equal(f.item.runs, undefined);
+    assert.deepEqual(f.calls, []);
+    f.item.runs = Array.from({ length: 200 }, (_, i) => ({ from: i % 50, to: 51 + Math.floor(i / 50), count: 1 }));
+    const { button, inputs } = runInputs('0', '1');
+    f.app('addWishlistRun')(button);
+    assert.equal(inputs['[data-run=to]'].message, 'This level already has 200 different runs.');
+    assert.equal(f.item.runs.length, 200);
+    f.item.runs = [];
+    const ok = runInputs('5', '9');
+    ok.inputs['[data-run=to]'].message = 'An earlier message';
+    f.app('addWishlistRun')(ok.button);
+    assert.equal(ok.inputs['[data-run=to]'].message, '', 'a valid run clears an earlier message');
+});
+
+test('runs are only recorded on an editable in-progress item of the open wishlist', () => {
+    for (const change of [f => { f.item.status = 'done'; }, f => f.app("viewing = { username: 'visitor' }"), f => { f.context.ui.wl = 'other'; }]) {
+        const f = fixture();
+        change(f);
+        f.app('addWishlistRun')(runInputs('10', '20').button);
+        assert.equal(f.item.runs, undefined);
+        assert.deepEqual(f.calls, []);
+    }
+});
+
+test('taking back a run removes one or the whole range and keeps everything else', () => {
+    const f = fixture();
+    f.item.runs = [{ from: 29, to: 80, count: 3 }, { from: 64, to: 100, count: 1 }];
+    f.app('takeBackWishlistRun')({ dataset: { id: 'i1', v: '29-80' } }, false);
+    assert.deepEqual(JSON.parse(JSON.stringify(f.item.runs)), [{ from: 29, to: 80, count: 2 }, { from: 64, to: 100, count: 1 }]);
+    f.app('takeBackWishlistRun')({ dataset: { id: 'i1', v: '29-80' } }, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(f.item.runs)), [{ from: 64, to: 100, count: 1 }]);
+    assert.equal(f.item.pct, 63);
+    assert.equal(f.calls.filter(call => call == 'save').length, 2);
+    f.app("viewing = { username: 'visitor' }");
+    f.app('takeBackWishlistRun')({ dataset: { id: 'i1', v: '64-100' } }, true);
+    assert.equal(f.item.runs.length, 1);
+});
+
+test('the open state of a run history follows the toggle and survives redraws', () => {
+    const f = fixture();
+    const details = open => ({ open, closest: () => ({ dataset: { id: 'i1' } }) });
+    f.app('rememberRunHistory')(details(true));
+    assert.match(f.app('wishlistCard')(f.item), /<details class=wruns open>/);
+    f.app('rememberRunHistory')(details(false));
+    assert.match(f.app('wishlistCard')(f.item), /<details class=wruns>/);
+});

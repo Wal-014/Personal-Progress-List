@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
 // These fixtures have no DOM to repaint, so their NLW snapshot requests stay pending.
-const { context, app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/search.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], { fetch: () => new Promise(() => {}), localStorage: {}, clearTimeout });
+const { context, app } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/search.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js'], { fetch: () => new Promise(() => {}), localStorage: {}, clearTimeout });
 
 for (const publicView of [false, true]) {
     const mode = publicView ? 'public' : 'editable';
@@ -129,6 +129,25 @@ test('the level form ends with actions in keyboard order and one submit button',
     }
 });
 
+test('tags have their own titled section after the rating, which keeps only enjoyment and the criteria', () => {
+    app('profile = emptyProfile(); viewing = null');
+    for (const [language, search] of [['es', 'Buscar o crear un tag'], ['en', 'Search or create a tag']]) {
+        app(`ui.lang = '${language}'`);
+        const html = app('levelForm')({ id: 'saved', name: 'Level', kind: 'classic', tags: ['A <b>'], deaths: {} });
+        const sets = html.split('<fieldset').slice(1);
+        const rating = sets.findIndex(set => set.includes('help-s5')), tags = sets.findIndex(set => set.includes('id=tgq'));
+        assert.equal(tags, rating + 1);
+        assert.doesNotMatch(sets[rating], /tgq|tgs|tgr|help-tags/);
+        assert.match(sets[rating], /<\/fieldset>\s*$/, 'the tags section is not nested in the rating');
+        assert.match(sets[rating], /name=enj/);
+        assert.equal(sets[rating].match(/data-rating-part/g).length, 4);
+        assert.match(sets[tags], /^ class=level-tags><legend>Tags<button type=button class=help-tip popovertarget=help-tags /);
+        assert.ok(sets[tags].includes(`<label for=tgq>${search}</label><input id=tgq `));
+        assert.match(sets[tags], /<div id=tgs><button type=button class=chip data-act=tgrm data-v="A &lt;b&gt;"/);
+        assert.equal(html.match(/popovertarget=help-tags/g).length, 1);
+    }
+});
+
 test('levelForm translates copy or StartPos playtime', () => {
     app('profile = emptyProfile(); viewing = null');
     for (const [language, label] of [['es', 'Tiempo en copia o StartPos'], ['en', 'Copy or StartPos playtime']]) {
@@ -138,7 +157,7 @@ test('levelForm translates copy or StartPos playtime', () => {
 });
 
 test('the level form reopens saved deaths as chips instead of a text field', () => {
-    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js'], { fetch: () => new Promise(() => {}), localStorage: {}, clearTimeout() {} });
+    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/deaths-input.js', 'js/components/duration-input.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js', 'js/components/search.js'], { fetch: () => new Promise(() => {}), localStorage: {}, clearTimeout() {} });
     fixture.app('profile = emptyProfile()');
     const html = fixture.app('levelForm')({ id: 'saved', name: 'Level', kind: 'classic', tags: [], deaths: { 37: 82, 0: 0, 24: 135 } });
     assert.deepEqual([...html.matchAll(/name=dth value="([^"]+)"/g)].map(match => match[1]), ['0:0', '24:135', '37:82']);
@@ -212,7 +231,7 @@ test('detail renders keyboard-accessible tag filters with escaped translated lab
         context.lang = lang;
         app('ui.lang = lang');
         const html = app('detail')(level);
-        assert.ok(html.includes('<div class=hero data-th="https://levelthumbs.prevter.me/thumbnail/4125776" data-th-small="https://levelthumbs.prevter.me/thumbnail/4125776/small"></div>'));
+        assert.ok(html.includes('<button type=button class=hero data-act=thumbview data-th="https://levelthumbs.prevter.me/thumbnail/4125776" data-th-small="https://levelthumbs.prevter.me/thumbnail/4125776/small"'));
         const chips = html.match(/<span class=chip\b[^>]*>/g);
         assert.equal(chips.length, 2);
         for (const chip of chips) {
@@ -278,7 +297,7 @@ test('card renders optional decorative grips and thumbnail layers', () => {
 function keyboardReorderFixture(kind) {
     const localStorage = {}, messages = [];
     let renders = 0;
-    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/events.js'], {
+    const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js', 'js/events.js'], {
         localStorage, document: { body: {}, addEventListener() {} }, window: { addEventListener() {} },
         render: () => renders++, showToast: message => messages.push(message), kind
     });
@@ -399,7 +418,7 @@ for (const kind of ['classic', 'platform'])
     for (const type of ['drop', 'pointerup', 'touchend', 'mouseup', 'dragend', 'touchcancel', 'pointercancel'])
         test(`reorderList handles ${type} in the ${kind} list`, () => {
             const calls = [], listNode = { children: ['third', 'first', 'second'].map(id => ({ dataset: { id } })) };
-            const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
+            const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js'], {
                 ui: { tab: kind },
                 profile: { order: { classic: ['first', 'second', 'third'], platform: ['first', 'second', 'third'] } },
                 qs(selector) {
@@ -420,7 +439,7 @@ for (const kind of ['classic', 'platform'])
 
 test('the selected row scrolls without animation when reduced motion is requested', () => {
     const calls = [];
-    const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
+    const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js'], {
         qs: () => ({ scrollIntoView: options => calls.push(options.behavior) }),
         prefersReducedMotion: () => true
     });
@@ -438,7 +457,7 @@ test('editable tag chips expose native form actions with an escaped name', () =>
 test('tag suggestions offer a keyboard button for an unused matching tag', () => {
     const suggestions = { innerHTML: '' };
     const nodes = { '#tgq': { value: 'Tag' }, '#tgr': suggestions };
-    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
+    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js'], {
         document: { querySelector: selector => nodes[selector], querySelectorAll: () => [{ value: 'Used Tag' }] },
         profile: { tags: [{ name: 'Used Tag' }, { name: 'New Tag' }, { name: 'Other' }] }, ui: { lang: 'en' }
     });
@@ -449,7 +468,7 @@ test('tag suggestions offer a keyboard button for an unused matching tag', () =>
 
 test('tag suggestions offer to create the typed name only when no tag has it', () => {
     const suggestions = { innerHTML: '' }, search = { value: '' };
-    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
+    const fixture = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js'], {
         document: { querySelector: selector => ({ '#tgq': search, '#tgr': suggestions })[selector], querySelectorAll: () => [{ value: 'Used' }] },
         profile: { tags: [{ name: 'Used' }, { name: 'Hardest' }] }, ui: { lang: 'en' }
     });
@@ -471,7 +490,7 @@ test('tag suggestions offer to create the typed name only when no tag has it', (
 
 test('initSort registers the grip filter and saves only updates on an unfiltered list', () => {
     const created = [], listNode = { parentElement: {} };
-    const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
+    const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js'], {
         ui: { q: '', tagFilter: [], diffFilter: [], rateFilter: [], listSort: 'rank' },
         qs(selector) {
             assert.equal(selector, '#lst');
@@ -513,7 +532,7 @@ test('initSort measures the pane only when choosing a card and updates auto-scro
         get clientHeight() { layoutReads++; return 200; }
     };
     const listNode = { closest: selector => selector === '.lcol' ? pane : null };
-    const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js'], {
+    const fixture = loadScripts(['js/components/help-tip.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/thumbnail-viewer.js'], {
         ui: { q: '', tagFilter: [], diffFilter: [], rateFilter: [], listSort: 'rank' },
         qs: () => listNode, LIST_PANE: '.lcol',
         Sortable: class {
@@ -556,7 +575,7 @@ test('rating meters emit a fill percentage, use localized decimals and omit plus
 
 test('step buttons use decimal steps without floating noise and stop at bounds', () => {
     const input = { value: '0', min: '0', max: '10', step: '0.1', dispatchEvent(event) { assert.equal(event.type, 'input'); } };
-    const env = loadScripts(['js/components/help-tip.js', 'js/events.js'], { document: { body: {}, addEventListener() {} }, window: { addEventListener() {} }, Event: class { constructor(type) { this.type = type; } } });
+    const env = loadScripts(['js/components/help-tip.js', 'js/components/number-step.js', 'js/events.js'], { document: { body: {}, addEventListener() {} }, window: { addEventListener() {} }, Event: class { constructor(type) { this.type = type; } } });
     const button = { parentNode: { querySelector: () => input }, dataset: { d: '1' } };
     for (let i = 1; i <= 105; i++) {
         env.app('ACTIONS.step')(button);
