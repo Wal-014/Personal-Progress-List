@@ -37,7 +37,7 @@ function profileRows(data, settings) {
             add('wishlist_items', entry.id, {
                 id: entry.id, wishlist_id: wishlist.id, name: entry.name, level_id: numericId(entry.levelId),
                 creator: nullable(entry.creator), difficulty: nullable(entry.diff), rating: nullable(entry.rating),
-                kind: nullable(entry.kind), status: entry.status, progress: entry.pct ?? null, enrich_checked: !!entry.chk
+                kind: nullable(entry.kind), status: entry.status, progress: entry.pct ?? null, runs: entry.runs ?? [], enrich_checked: !!entry.chk
             });
         }
     });
@@ -91,7 +91,7 @@ function rowsProfile(rows) {
                 id: entry.id, name: entry.name, levelId: entry.level_id == null ? null : String(entry.level_id), creator: entry.creator ?? null,
                 diff: entry.difficulty ?? null, rating: entry.rating ?? null, status: entry.status,
                 ...(entry.kind == null ? {} : { kind: entry.kind }),
-                ...(entry.progress == null ? {} : { pct: entry.progress }), chk: entry.enrich_checked ? 1 : 0
+                ...(entry.progress == null ? {} : { pct: entry.progress }), ...(entry.runs?.length ? { runs: entry.runs } : {}), chk: entry.enrich_checked ? 1 : 0
             }))
         };
     });

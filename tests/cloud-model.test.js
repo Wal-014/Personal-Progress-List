@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScripts } from './load-scripts.js';
 
-const createApp = () => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/cloud-model.js'], { localStorage: {} });
+const createApp = () => loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/wishlist-runs.js', 'js/cloud-model.js'], { localStorage: {} });
 const plain = value => {
     if (Array.isArray(value))
         return [...value].map(plain);
@@ -86,7 +86,7 @@ test('profileRows maps orders, wishlist positions and items, tag positions and o
     const source = {
         ...empty(), order: { classic: ['n2', 'n1'], platform: ['n3'] },
         wishlists: [
-            { id: 'w2', name: 'Later', items: [item({ legacy: true }), item({ id: 'i2', status: 'done', pct: 100, chk: 0 })] },
+            { id: 'w2', name: 'Later', items: [item({ legacy: true, runs: [{ from: 29, to: 80, count: 2 }] }), item({ id: 'i2', status: 'done', pct: 100, chk: 0 })] },
             { id: 'w1', name: 'Now', items: [] }
         ],
         tags: [{ name: '星', color: '#abcdef', legacy: true }, { name: 'Focus', color: '#123456' }]
@@ -103,7 +103,7 @@ test('profileRows maps orders, wishlist positions and items, tag positions and o
     assert.deepEqual(plain(rows.get('wishlist_items:i1')), {
         table: 'wishlist_items', row: {
             id: 'i1', wishlist_id: 'w2', name: 'Wishlist 星', level_id: 789, creator: 'Maker',
-            difficulty: 'Hard', rating: 'featured', kind: 'platform', status: 'prog', progress: 0, enrich_checked: true
+            difficulty: 'Hard', rating: 'featured', kind: 'platform', status: 'prog', progress: 0, runs: [{ from: 29, to: 80, count: 2 }], enrich_checked: true
         }
     });
     assert.equal(rows.get('wishlist_items:i2').row.enrich_checked, false);
@@ -121,7 +121,7 @@ test('profileRows defaults optional wishlist fields to null and enrichment to a 
         const rows = convert({ ...empty(), wishlists: [{ id: 'w', name: 'List', items: [source] }] });
         assert.deepEqual(plain(rows.get('wishlist_items:i').row), {
             id: 'i', wishlist_id: 'w', name: 'Sparse', level_id: null, creator: null, difficulty: null,
-            rating: null, kind: null, status: 'todo', progress: null, enrich_checked: false
+            rating: null, kind: null, status: 'todo', progress: null, runs: [], enrich_checked: false
         });
     }
 });
@@ -161,7 +161,7 @@ test('level IDs become numeric rows only for all-digit values, then return as ap
 test('rowsProfile rebuilds every field and ignores server and legacy columns in all tables', () => {
     const { app } = createApp(), source = {
         ...empty(), levels: [level()], order: { classic: ['n1'], platform: [] },
-        wishlists: [{ id: 'w', name: 'List', items: [item(), item({ id: 'i2', status: 'todo', chk: 0 })] }],
+        wishlists: [{ id: 'w', name: 'List', items: [item({ runs: [{ from: 0, to: 50, count: 1 }, { from: 29, to: 80, count: 3 }] }), item({ id: 'i2', status: 'todo', chk: 0 })] }],
         tags: [{ name: 'Focus', color: '#123456' }]
     };
     delete source.wishlists[0].items[1].kind;
@@ -173,7 +173,8 @@ test('rowsProfile rebuilds every field and ignores server and legacy columns in 
     rows.push({ table: 'profiles', row: { id: 'owner', display_name: 'Not profile data' } });
     const before = structuredClone(rows);
     assert.deepEqual(plain(app('rowsProfile')(rows.values())), { profile: source, settings });
-    assert.deepEqual(rows, before);
+    // The rows hold arrays made inside the app's context, so both sides are compared as plain data.
+    assert.deepEqual(plain(rows), plain(before));
 });
 
 test('rowsProfile supplies the exact level field set, empty notes and missing collection defaults', () => {
@@ -285,6 +286,7 @@ test('250 seeded profiles round-trip after defaults and normalize randomly missi
                 if (random() < 0.5) delete entry.kind;
                 if (random() < 0.5) delete entry.pct;
                 else entry.pct = choose([0, 42, 100]);
+                if (random() < 0.5) entry.runs = [{ from: 0, to: 30, count: 1 }, { from: choose([5, 29]), to: choose([80, 100]), count: choose([1, 7]) }];
                 return entry;
             }).reverse()
         }));

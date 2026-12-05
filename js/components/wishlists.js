@@ -64,13 +64,14 @@ function progressRow(i) {
         return `<div class=wprog><span class=by>${canEdit() ? t('wTodoHint') : '0%'}</span></div>`;
     const pct = i.status == 'done' ? 100 : i.pct ?? 0, fx = ui.wishFx?.id == i.id ? ui.wishFx : null;
     const slot = !canEdit() ? `${pct}%` : i.status == 'done' ? transferSlot(i) : `<label class=wpct><input type=number min=0 max=100 step=1 inputmode=numeric data-wp="${escapeHtml(i.id)}" value="${pct}" aria-label="${escapeHtml(t('wPct').replace('{name}', () => i.name))}"><span>%</span></label>`;
-    return `<div class=wprog><div class="pb${fx ? ' wfill' : ''}" aria-hidden=true><i data-pct="${escapeHtml(pct)}"${fx ? ` data-from="${escapeHtml(fx.from)}"` : ''}></i></div><div class=wslot>${slot}</div></div>`;
+    const bar = i.status == 'prog' ? runBar(i) : `<div class="pb${fx ? ' wfill' : ''}" aria-hidden=true><i data-pct="${escapeHtml(pct)}"${fx ? ` data-from="${escapeHtml(fx.from)}"` : ''}></i></div>`;
+    return `<div class=wprog>${bar}<div class=wslot>${slot}</div></div>`;
 }
 
 /** A wishlist card keeps the same grid areas across all statuses. */
 function wishlistCard(i) {
     const u = thumbUrl(i), id = escapeHtml(i.id), celebrate = ui.wishFx?.id == i.id;
-    return `<div class="obj wi s-${i.status}${celebrate ? ' celebrate' : ''}" data-id="${id}"${u ? ` data-th="${escapeHtml(u)}"` : ''}>${u ? '<i class=th aria-hidden=true></i>' : ''}${canEdit() ? `<span class=grip aria-hidden=true title="${t('dragHint')}"></span>` : ''}<span class="tg s-${i.status}" aria-hidden=true>${wishlistIcon(i.status)}</span><div class=info><span class=nm>${escapeHtml(i.name)}</span>${i.creator ? `<span class=by>${t('by')} ${escapeHtml(i.creator)}</span>` : ''}</div>${difficultyFace(i)}${statusControl(i)}${canEdit() ? `<div class=wact><button class=xs data-act=wedit data-id="${id}" aria-label="${t('edit')}">${ICONS.actionEdit}</button><button class="xs dg" data-act=wdel data-id="${id}" aria-label="${t('del')}">${ICONS.listClear}</button></div>` : ''}${progressRow(i)}${celebrate ? `<span class=wstamp aria-hidden=true>${ICONS.actionCheck} ${escapeHtml(t('st_done').toUpperCase())}</span>` : ''}</div>`;
+    return `<div class="obj wi s-${i.status}${celebrate ? ' celebrate' : ''}" data-id="${id}"${u ? ` data-th="${escapeHtml(u)}"` : ''}>${u ? '<i class=th aria-hidden=true></i>' : ''}${canEdit() ? `<span class=grip aria-hidden=true title="${t('dragHint')}"></span>` : ''}<span class="tg s-${i.status}" aria-hidden=true>${wishlistIcon(i.status)}</span><div class=info><span class=nm>${escapeHtml(i.name)}</span>${i.creator ? `<span class=by>${t('by')} ${escapeHtml(i.creator)}</span>` : ''}</div>${difficultyFace(i)}${statusControl(i)}${canEdit() ? `<div class=wact><button class=xs data-act=wedit data-id="${id}" aria-label="${t('edit')}">${ICONS.actionEdit}</button><button class="xs dg" data-act=wdel data-id="${id}" aria-label="${t('del')}">${ICONS.listClear}</button></div>` : ''}${progressRow(i)}${i.status == 'prog' ? runHistory(i) : ''}${celebrate ? `<span class=wstamp aria-hidden=true>${ICONS.actionCheck} ${escapeHtml(t('st_done').toUpperCase())}</span>` : ''}</div>`;
 }
 
 function wishView() {
@@ -154,9 +155,7 @@ function setWishlistPercent(input) {
         return;
     item.pct = Math.max(0, Math.min(100, Math.round(+input.value || 0)));
     input.value = item.pct;
-    const bar = input.closest('.wi').querySelector('.wprog .pb i');
-    bar.dataset.pct = item.pct;
-    bar.style.setProperty('--pct', item.pct);
+    redrawRuns(input.closest('.wi'), item);
     save();
 }
 
@@ -212,5 +211,5 @@ function reorderWishlist(evt) {
 
 function initWishlistSort() {
     if (canEdit() && qs('.wl'))
-        new Sortable(qs('.wl'), { animation: prefersReducedMotion() ? 0 : 180, filter: evt => startsAwayFromGrip(evt) || !!evt.target.closest('button, input'), preventOnFilter: false, fallbackTolerance: 5, onUpdate: reorderWishlist });
+        new Sortable(qs('.wl'), { animation: prefersReducedMotion() ? 0 : 180, filter: evt => startsAwayFromGrip(evt) || !!evt.target.closest('button, input, .wruns'), preventOnFilter: false, fallbackTolerance: 5, onUpdate: reorderWishlist });
 }

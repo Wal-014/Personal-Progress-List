@@ -182,6 +182,11 @@ function ensureProfileDefaults() {
                 delete i.kind;
             if (!Number.isInteger(i.pct) || i.pct < 0 || i.pct > 100)
                 delete i.pct;
+            const runs = cleanRuns(i.runs);
+            if (runs.length)
+                i.runs = runs;
+            else
+                delete i.runs;
         });
     });
     let tagsChanged = !profile.tags;

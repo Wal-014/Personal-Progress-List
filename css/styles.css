@@ -3258,8 +3258,78 @@ legend:has(> .help-tip) {
   }
 }
 
+/* ===== Wishlist runs ===== */
+/* The progress from 0% and each run's added stretch sit at their places on the track; the bare track is what nothing covers. */
+.run-bar { position: relative; }
+.run-bar > i {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--from) * 1%);
+  width: calc(var(--pct) * 1%);
+  min-width: 2px;
+}
+.s-prog .wprog .run-bar > .run-segment, .run-key-run { background: var(--color-accent); }
+/* A dark edge starts every run, so two runs that meet still read as two. */
+.run-bar > .run-segment { box-shadow: inset 2px 0 0 rgba(0, 0, 0, .65); }
+
+/* A card with runs gives their history a full row under the progress. */
+.wi > .wruns { grid-area: runs; min-width: 0; }
+.wi:has(> .wruns) {
+  grid-template-areas:
+    "grip tile info face status tools"
+    "grip tile prog face status tools"
+    "grip runs runs runs runs runs";
+}
+.wi:not(:has(> .grip)):has(> .wruns) {
+  grid-template-areas:
+    "tile info face status"
+    "tile prog face status"
+    "runs runs runs runs";
+}
+@media (max-width: 900px) {
+  .wi:has(> .wruns) {
+    grid-template-areas:
+      "grip tile info face"
+      "status status status status"
+      "prog prog prog tools"
+      "runs runs runs runs";
+  }
+  .wi:not(:has(> .grip)):has(> .wruns) {
+    grid-template-areas:
+      "tile info face"
+      "status status status"
+      "prog prog prog"
+      "runs runs runs";
+  }
+}
+
+.wruns > summary {
+  width: fit-content;
+  min-height: 32px;
+  padding-inline: var(--space-4);
+  color: var(--fg);
+  font: 600 13px/32px var(--font-ui);
+  cursor: pointer;
+}
+.wruns[open] > summary { margin-bottom: var(--space-8); }
+.run-legend { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); margin: 0 0 var(--space-8); color: var(--fg); font-size: 12px; }
+.run-legend > span { display: inline-flex; align-items: center; gap: var(--space-4); }
+.run-legend i { display: inline-block; width: 16px; height: 8px; border: 1px solid #000; border-radius: 2px; }
+.run-key-base { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--fg) 20%, transparent) 3px 6px), var(--or); }
+.run-key-gap { background: rgba(255, 255, 255, .12); }
+.run-add { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-8); margin-bottom: var(--space-8); }
+.run-field { display: grid; gap: 2px; margin: 0; color: var(--fg); font-size: 12px; }
+.run-field input { width: 7ch; min-height: 36px; text-align: center; }
+.run-add > button { min-height: 36px; }
+.run-list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.run-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); min-height: 36px; color: var(--fg); font-size: 13px; }
+.run-range { font-weight: 700; font-variant-numeric: tabular-nums; }
+.run-count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.run-flag { padding: 0 var(--space-8); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); color: var(--color-accent); font-size: 11px; font-weight: 700; }
+.run-actions { display: inline-flex; gap: var(--space-4); margin-inline-start: auto; }
+
 @media (pointer: coarse) {
-  .xs-txt, .wpct input, .wseg button {
+  .xs-txt, .wpct input, .wseg button, .wruns > summary, .run-field input, .run-add > button, .run-actions button {
     min-height: 44px;
   }
 
