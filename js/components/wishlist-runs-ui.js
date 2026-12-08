@@ -88,7 +88,8 @@ function runsPanel(item) {
     return `<div class=runs-panel>${runTrack(item)}${runReadout(item)}${legend}${canEdit() ? runInputs(item) : ''}${runList(item)}</div>`;
 }
 
-const runsDialog = item => `<div class="box runs-box"><h2>${t('runs')} · ${escapeHtml(item.name)}</h2>${runsPanel(item)}<p class=dgb><button type=button data-act=close>${t('close')}</button></p></div>`;
+/** It opens on Close: focus on a run's button would preview that run instead of the picked one, and a field would raise the phone keyboard. */
+const runsDialog = item => `<div class="box runs-box"><h2>${t('runs')} · ${escapeHtml(item.name)}</h2>${runsPanel(item)}<p class=dgb><button type=button data-act=close autofocus>${t('close')}</button></p></div>`;
 
 const runItem = id => {
     const item = currentWishlist()?.items.find(entry => entry.id == id);

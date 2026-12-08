@@ -85,6 +85,18 @@ export default async function checkWishlistRuns(page) {
         // The dialog can open under the pointer, which would preview the run there.
         await page.mouse.move(1, 1);
         near(await parts(dialog, '.run-mark'), [['run-mark', 29, 80]], `${label} the dialog shows the picked run`);
+        await page.evaluate(() => { currentWishlist().items[0].runs.push({ from: 10, to: 30, count: 1 }); currentWishlist().items[0].pct = 5; });
+        await closeRuns();
+        await page.evaluate('render()');
+        await openRuns();
+        await page.mouse.move(1, 1);
+        near(await parts(dialog, '.run-mark'), [['run-mark', 29, 80]], `${label} the dialog opens on another run than the first one on its bar`);
+        check(await page.evaluate(() => document.activeElement.matches('#md [data-act=close]')), `${label}: the dialog does not open on Close`);
+        await page.evaluate(() => { const item = currentWishlist().items[0]; item.runs.pop(); item.pct = 43; });
+        await closeRuns();
+        await page.evaluate('render()');
+        await openRuns();
+        await page.mouse.move(1, 1);
         await page.click(`${dialog} .run-range:text("50% → 60%")`);
         near(await parts(dialog, '.run-mark'), [['run-mark', 50, 60]], `${label} a run the bar leaves out can be highlighted from the list`);
         await page.keyboard.press('Escape');

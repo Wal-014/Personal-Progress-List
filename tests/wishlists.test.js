@@ -745,7 +745,7 @@ test('the runs dialog lists every range, marks those the bar shows, and records 
     assert.match(html, /<input type=number min=0 max=99 step=1 inputmode=numeric data-run=from data-id="i1">.*<input type=number min=1 max=100 step=1 inputmode=numeric data-run=to data-id="i1">.*data-act=wrunadd data-id="i1">/);
     assert.equal((html.match(/data-act=wrunless/g) || []).length, 2, 'only ranges reached more than once can lose one');
     assert.equal((html.match(/data-act=wrundel/g) || []).length, 4);
-    assert.match(html, /<button type=button data-act=close>Close<\/button>/);
+    assert.match(html, /<button type=button data-act=close autofocus>Close<\/button>/, 'focus on a run would preview it');
 });
 
 test('visitors see the bar, the runs line and the dialog without editing, and other statuses keep runs without showing them', () => {
