@@ -10,15 +10,13 @@
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <rect width="512" height="512" fill="url(#grid)"/>
-  <!-- Same mark as APP_ICON in js/config.js; it stays inside the maskable safe zone (a centred circle of 40% radius) -->
+  <!-- Same mark as ICONS.app in js/config.js; it stays inside the maskable safe zone (a centred circle of 40% radius) -->
   <g transform="translate(112 112) scale(6)" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <g stroke="#000" stroke-width="5.5"><polyline points="3,45 14,37 22,41 44,20"/><polyline points="36.5,20.5 44,20 43.5,27.5"/></g>
     <g stroke="#fff" stroke-width="2.5"><polyline points="3,45 14,37 22,41 44,20"/><polyline points="36.5,20.5 44,20 43.5,27.5"/></g>
     <g transform="rotate(20 19 16)">
       <rect x="9" y="6" width="20" height="20" rx="2" stroke="#000" stroke-width="5.5"/>
       <rect x="9" y="6" width="20" height="20" rx="2" stroke="#fff" stroke-width="2.5"/>
-      <g stroke="#000" stroke-width="3.6"><rect x="12.5" y="10.5" width="4" height="4"/><rect x="21.5" y="10.5" width="4" height="4"/><rect x="12.5" y="18.5" width="13" height="3"/></g>
-      <g stroke="#fff" stroke-width="1.6"><rect x="12.5" y="10.5" width="4" height="4"/><rect x="21.5" y="10.5" width="4" height="4"/><rect x="12.5" y="18.5" width="13" height="3"/></g>
     </g>
   </g>
 </svg>
