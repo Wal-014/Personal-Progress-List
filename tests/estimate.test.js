@@ -43,29 +43,24 @@ test('levels that are equally close keep the alphabetical order', () => {
     assert.deepEqual(plain(core()('estimateReferences')(levels, 'platform', null, { attempts: 10, seconds: 10 }).map(({ level }) => level.name)), ['Alpha', 'Mid', 'Zeta']);
 });
 
-test('every reference is reachable exactly once through the closest, higher and lower pages, each closest first', () => {
-    const app = core();
-    for (const count of [0, 3, 5, 6, 23]) {
-        for (const size of [1, 500, 12000, 1e7]) {
-            const target = { attempts: size, seconds: size * 30 };
-            const levels = Array.from({ length: count }, (_, i) => ({ id: 'l' + i, name: 'L' + i, kind: 'classic', attN: (i + 1) * 700, tN: (i + 1) * 20000 }));
-            const groups = app('estimateGroups')(app('estimateReferences')(levels, 'classic', null, target), target);
-            assert.equal(groups.closest.length, Math.min(5, count));
-            const seen = [];
-            for (let page = -10; page <= 10; page++) {
-                const shown = app('estimatePage')(groups, page);
-                assert.ok(shown.length <= 5);
-                seen.push(...shown.map(({ level }) => level.id));
-                for (const reference of page > 0 ? shown : [])
-                    assert.ok(app('metricSize')(reference) >= app('metricSize')(target));
-                for (const reference of page < 0 ? shown : [])
-                    assert.ok(app('metricSize')(reference) < app('metricSize')(target));
-            }
-            assert.deepEqual(seen.sort(), levels.map(level => level.id).sort());
-            for (const group of [groups.closest, groups.higher, groups.lower])
-                assert.deepEqual(plain(group.map(({ distance }) => distance)), plain(group.map(({ distance }) => distance)).sort((a, b) => a - b));
-        }
-    }
+test('shortcuts follow the rank of the closest ranked references, and references on consecutive ranks share one', () => {
+    const shortcuts = (closest, ranks) => plain(core()('estimateShortcuts')(closest.map(id => ({ level: { id, name: id.toUpperCase() } })), new Map(Object.entries(ranks))))
+        .map(({ from, to, levels }) => [from, to, levels.map(level => level.name).join()]);
+    assert.deepEqual(shortcuts(['c', 'a', 'x', 'b', 'e'], { a: 4, b: 5, c: 6, e: 20 }), [[4, 6, 'A,B,C'], [20, 20, 'E']]);
+    assert.deepEqual(shortcuts(['a', 'b'], { a: 9, b: 7 }), [[7, 7, 'B'], [9, 9, 'A']], 'a gap of one rank keeps two shortcuts');
+    assert.deepEqual(shortcuts(['x', 'y'], {}), [], 'unranked references have nowhere to jump');
+    assert.deepEqual(shortcuts([], { a: 1 }), []);
+});
+
+test('the neighbours of a position are the levels it ends up between, without the level itself', () => {
+    const neighbours = (target, position) => plain(core()('placementNeighbours')(['a', 'b', 'c', 'd'], target, position));
+    assert.deepEqual(neighbours(null, 1), { above: null, below: 'a' });
+    assert.deepEqual(neighbours(null, 3), { above: 'b', below: 'c' });
+    assert.deepEqual(neighbours(null, 5), { above: 'd', below: null });
+    assert.deepEqual(neighbours('b', 3), { above: 'c', below: 'd' }, 'moving down puts it after the level that had the position');
+    assert.deepEqual(neighbours('d', 2), { above: 'a', below: 'b' }, 'moving up puts it before the level that had the position');
+    assert.deepEqual(neighbours('b', 2), { above: 'a', below: 'c' }, 'its own position keeps its neighbours');
+    assert.deepEqual(plain(core()('placementNeighbours')([], 'x', 1)), { above: null, below: null });
 });
 
 function screen() {
@@ -89,26 +84,36 @@ function screen() {
     return { app, context, nodes, document, focused, requests, form };
 }
 
-const references = html => [...html.matchAll(/<li class=estimate-reference><span class=estimate-rank>([^<]+)<\/span><span class=nm title="([^"]+)">/g)].map(([, rank, name]) => [name, rank]);
+/** The names of the most similar levels the estimate found, closest first. */
+const closestNames = f => plain(f.app('estimateResult().closest?.map(reference => reference.level.name) ?? []'));
+
+/** The cards of the ranking: their rank and their marks. */
+const cards = html => [...html.matchAll(/<li data-rank=(\d+)><(?:button type=button|div) class="obj stat-card estimate-card([^"]*)"/g)].map(([, rank, marks]) => [+rank, marks.trim()]);
+
+const shortcuts = html => [...html.matchAll(/data-act=estimate-jump data-v=\d+ data-to=\d+><b>([^<]+)<\/b><span class=nm>([^<]*)<\/span>/g)].map(([, label, names]) => [label, names]);
 
 test('a target already in the profile reuses its record, is left out of the references and needs no input', () => {
     for (const choose of ["chooseOwnEstimate('c4')", "chooseEstimateResult({}, { name: 'Level 4', levelId: '104', kind: 'classic' })"]) {
-        const { app, nodes } = screen();
-        app(choose);
-        const html = nodes['.estimate-body'].innerHTML;
+        const f = screen();
+        f.app(choose);
+        const html = f.nodes['.estimate-body'].innerHTML;
         assert.match(html, /class="obj estimate-target"/);
         assert.match(html, /Classic · #5 · ID 104/);
         assert.match(html, /<dt>Total attempts<\/dt><dd>5,?000<\/dd>.*<dt>Total time<\/dt><dd>5h 0m 0s<\/dd>/);
         assert.doesNotMatch(html, /id=estimate-metrics/);
-        assert.deepEqual(references(html).map(([name]) => name), ['&lt;Unplaced&gt;', 'Level 5', 'Level 3', 'Level 6', 'Level 7']);
+        assert.deepEqual(closestNames(f), ['<Unplaced>', 'Level 5', 'Level 3', 'Level 6', 'Level 7']);
+        assert.deepEqual(cards(html).slice(4), [[5, 'is-target'], [6, 'is-similar is-chosen']], 'the level keeps its own card, and the suggestion is the rank of the closest ranked level');
     }
 });
 
 test('an unplaced target works the same and says so', () => {
-    const { app, nodes } = screen();
-    app("chooseOwnEstimate('u')");
-    assert.match(nodes['.estimate-body'].innerHTML, /Classic · Unplaced · ID 900/);
-    assert.deepEqual(references(nodes['.estimate-body'].innerHTML)[0], ['Level 4', '#5']);
+    const f = screen();
+    f.app("chooseOwnEstimate('u')");
+    const html = f.nodes['.estimate-body'].innerHTML;
+    assert.match(html, /Classic · Unplaced · ID 900/);
+    assert.equal(closestNames(f)[0], 'Level 4');
+    assert.deepEqual(shortcuts(html), [['#4–6', 'Level 3, Level 4, Level 5']]);
+    assert.match(html, /<p class=by>Also similar, without a position: Level 6, Level 7\.<\/p>/);
 });
 
 test('a level outside the profile asks for its totals, estimates with them and saves nothing', () => {
@@ -122,9 +127,9 @@ test('a level outside the profile asks for its totals, estimates with them and s
     assert.match(html, /Type at least the total attempts or the total play time to estimate\./);
     f.app('setEstimateMetrics')(f.form('5000', ['5', '0', '0']));
     html = f.nodes['#estimate-results'].innerHTML;
-    assert.deepEqual(references(html)[0], ['&lt;Unplaced&gt;', 'Unplaced']);
-    assert.deepEqual(references(html)[1], ['Level 4', '#5']);
-    assert.match(html, /<dl><div><dt>Total attempts<\/dt><dd>5,?000<\/dd><\/div><div><dt>Total time<\/dt><dd>5h 0m 0s<\/dd><\/div><\/dl>/);
+    assert.deepEqual(closestNames(f).slice(0, 2), ['<Unplaced>', 'Level 4']);
+    assert.match(html, /<li data-rank=5><button [^>]*>.*?Level 4.*?5,?000.*?5h 0m 0s.*?<\/button><\/li>/, 'each card shows its rank, name, attempts and time');
+    assert.match(html, /<li data-rank=7><button type=button class="estimate-end" data-act=estimate-use data-v=7 aria-pressed=false>At the end of the list \(#7\)<\/button><\/li>/);
     assert.equal(f.nodes['#estimate-status'].textContent, 'Compared with 13 Classic levels that have attempts and time recorded.');
     assert.equal(JSON.stringify(f.app('profile')), before);
 });
@@ -134,7 +139,7 @@ test('zero is a valid figure, an empty one is missing and an invalid one is expl
     f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' })");
     const status = (attempts, seconds) => (f.app('setEstimateMetrics')(f.form(attempts, seconds)), f.nodes['#estimate-status'].textContent);
     assert.match(status('0', ['0', '0', '0']), /^Compared with 13/);
-    assert.deepEqual(references(f.nodes['#estimate-results'].innerHTML)[0][0], 'Level 0');
+    assert.equal(closestNames(f)[0], 'Level 0');
     assert.equal(status('', ['1', '', '']), 'Compared with 13 Classic levels that have time recorded.', 'time alone is enough');
     assert.equal(status('12', ['', '', '']), 'Compared with 14 Classic levels that have attempts recorded.', 'attempts alone are enough');
     assert.notEqual(f.nodes['#estimate-results'].innerHTML, '');
@@ -158,7 +163,7 @@ test('a saved level that lacks one figure asks only for that one and never overw
     assert.match(html, /Compared with 13 Classic levels that have attempts recorded\./, 'its recorded attempts already give an estimate');
     f.app('ui.estimate.attempts = "1"');
     f.app('setEstimateMetrics')(f.form(null, ['5', '0', '0']));
-    assert.equal(references(f.nodes['#estimate-results'].innerHTML)[0][0], '&lt;Unplaced&gt;');
+    assert.equal(closestNames(f)[0], '<Unplaced>');
     assert.equal(f.app("findLevel('half').tN"), undefined);
 });
 
@@ -166,34 +171,30 @@ test('too few references give no estimate and say why; a handful gives a low-con
     const f = screen();
     f.app("profile.levels.push({ id: 'p2', name: 'P2', kind: 'platform', attN: 6, tN: 6 }); chooseOwnEstimate('p')");
     assert.match(f.nodes['.estimate-body'].innerHTML, /Not enough data: you have 1 Platformer levels with attempts and time recorded, and at least 3 are needed\./);
-    assert.deepEqual(references(f.nodes['.estimate-body'].innerHTML), []);
+    assert.deepEqual(closestNames(f), []);
+    assert.doesNotMatch(f.nodes['.estimate-body'].innerHTML, /estimate-ranking/);
     f.app("for (const i of [3, 4]) profile.levels.push({ id: 'p' + i, name: 'P' + i, kind: 'platform', attN: i, tN: i }); renderEstimate()");
     assert.match(f.nodes['.estimate-body'].innerHTML, /Low confidence: only 3 Platformer levels/);
-    assert.equal(references(f.nodes['.estimate-body'].innerHTML).length, 3);
-    assert.ok(references(f.nodes['.estimate-body'].innerHTML).every(([name]) => /^P\d$/.test(name)), 'only levels of the same mode');
+    assert.equal(closestNames(f).length, 3);
+    assert.ok(closestNames(f).every(name => /^P\d$/.test(name)), 'only levels of the same mode');
+    assert.match(f.nodes['.estimate-body'].innerHTML, /<p class=by>None of your Platformer levels has a position yet\.<\/p>|data-rank=1><button type=button class="estimate-end"/, 'an empty ranking still offers its first place');
 });
 
-test('exploring higher and lower references keeps the target and its figures, and stops where they run out', () => {
+test('the results are the whole ranking of the mode in its own order, with the most similar levels marked and offered as shortcuts', () => {
     const f = screen();
     f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' })");
     f.app('setEstimateMetrics')(f.form('5000', ['5', '0', '0']));
-    const buttons = () => [...f.nodes['#estimate-results'].innerHTML.matchAll(/data-act=estimate-page data-v=(-?\d+)( disabled)?>/g)].map(([, page, off]) => [+page, !off]);
-    const names = () => references(f.nodes['#estimate-results'].innerHTML).map(([name]) => name);
-    const initial = names();
-    assert.deepEqual(buttons(), [[-1, true], [0, false], [1, true]]);
-    f.app('setEstimatePage(1)');
-    assert.match(f.nodes['#estimate-results'].innerHTML, /<h3>Levels with higher figures<\/h3>/);
-    assert.deepEqual(names(), ['Level 7', 'Level 8', 'Level 9', 'Level 10', 'Level 11']);
-    assert.deepEqual(buttons(), [[0, true], [0, true], [2, false]]);
-    f.app('setEstimatePage(-1)');
-    assert.match(f.nodes['#estimate-results'].innerHTML, /<h3>Levels with lower figures<\/h3>/);
-    assert.deepEqual(names(), ['Level 2', 'Level 1', 'Level 0']);
-    assert.deepEqual(plain(f.app('ui.estimate')), { ...plain(f.app('emptyEstimate()')), level: { name: 'New', levelId: '777', kind: 'classic' }, attempts: '5000', seconds: 18000, page: -1 });
-    f.app('setEstimatePage(0)');
-    assert.deepEqual(names(), initial);
-    f.app('setEstimatePage(1)');
-    f.app('setEstimateMetrics')(f.form('6000', ['5', '0', '0']));
-    assert.equal(f.app('ui.estimate.page'), 0, 'new figures start from the closest references again');
+    const html = f.nodes['#estimate-results'].innerHTML;
+    assert.match(html, /^<h3>Your Classic ranking<\/h3>/);
+    assert.deepEqual(cards(html), [[1, ''], [2, ''], [3, ''], [4, 'is-similar'], [5, 'is-similar is-chosen'], [6, 'is-similar']]);
+    assert.deepEqual([...html.matchAll(/<li data-rank=\d+>.*?<span class=nm title="([^"]+)"/g)].map(([, name]) => name), ['Level 0', 'Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5'], 'ranking order, not the order of the figures');
+    assert.match(html, /<span class=estimate-note>Similar<\/span>/);
+    assert.deepEqual(shortcuts(html), [['#4–6', 'Level 3, Level 4, Level 5']]);
+    assert.match(html, /Also similar, without a position: &lt;Unplaced&gt;, Level 6\./);
+    assert.match(html, /<div class=estimate-ranking role=region aria-label="Your Classic ranking" tabindex=0><ol class=stat-cards>/);
+    assert.doesNotMatch(html, /estimate-page|Higher|Lower/);
+    f.app("ui.lang = 'es'; renderEstimate()");
+    assert.match(f.nodes['.estimate-body'].innerHTML, /<h3>Tu ranking de Clásicos<\/h3>.*Ir a tus niveles más parecidos:/s);
 });
 
 test('the level is found by name or ID among the saved ones, of both modes, and the text is escaped', () => {
@@ -235,8 +236,7 @@ test('choosing another target starts over, and a target that leaves the profile 
     const f = screen();
     f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' })");
     f.app('setEstimateMetrics')(f.form('5000', ['5', '0', '0']));
-    f.app('setEstimatePage(1)');
-    f.app("chooseOwnEstimate('c0')");
+    f.app("ui.estimate.position = '3'; chooseOwnEstimate('c0')");
     assert.deepEqual(plain(f.app('ui.estimate')), { ...plain(f.app('emptyEstimate()')), id: 'c0' });
     f.app("profile.levels = profile.levels.filter(level => level.id != 'c0')");
     assert.equal(f.app('estimateTarget()'), null);
@@ -250,7 +250,7 @@ test('a level added to the profile while it is being estimated is recognized as 
     f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' })");
     f.app("profile.levels.push({ id: 'new', name: 'New', kind: 'classic', levelId: '777', attN: 3000, tN: 9000 }); renderEstimate()");
     assert.equal(f.app('estimateTarget().id'), 'new');
-    assert.ok(references(f.nodes['.estimate-body'].innerHTML).every(([name]) => name != 'New'));
+    assert.ok(closestNames(f).every(name => name != 'New'));
 });
 
 test('the estimator forms never submit, and the screen says the result is a personal estimate in both languages', () => {
@@ -298,7 +298,7 @@ test('typing a figure updates the results and the place at once', () => {
     f.app("chooseEstimateResult({}, { name: 'New', levelId: '777', kind: 'classic' })");
     const form = f.form('5000', ['5', '0', '0']);
     f.document.body.oninput({ target: { name: 'attempts', value: '5000', dataset: {}, form } });
-    assert.equal(references(f.nodes['#estimate-results'].innerHTML).length, 5);
+    assert.equal(cards(f.nodes['#estimate-results'].innerHTML).length, 6);
     assert.match(f.nodes['#estimate-placing'].innerHTML, /id=estimate-place/);
     f.document.body.oninput({ target: { name: 'attempts', value: '', dataset: {}, form: f.form('', ['', '', '']) } });
     assert.equal(f.nodes['#estimate-placing'].innerHTML, '', 'nothing to place without an estimate');
@@ -307,10 +307,11 @@ test('typing a figure updates the results and the place at once', () => {
 test('a public profile can use the estimator with its own levels', () => {
     const f = screen();
     f.app("viewing = { username: 'a', identity: {} }; chooseOwnEstimate('c4')");
-    assert.equal(references(f.nodes['.estimate-body'].innerHTML).length, 5);
+    assert.equal(closestNames(f).length, 5);
+    assert.equal(cards(f.nodes['.estimate-body'].innerHTML).length, 6);
 });
 
-test('one metric is enough: the references need only that one and the distance and the groups compare only it', () => {
+test('one metric is enough: the references need only that one and the distance compares only it', () => {
     const app = core();
     const levels = [
         { id: 'both', name: 'Both', kind: 'classic', attN: 1000, tN: 99999 },
@@ -326,14 +327,9 @@ test('one metric is enough: the references need only that one and the distance a
     assert.deepEqual(plain(byTime.map(({ level }) => level.id)), ['time', 'both']);
     assert.deepEqual(plain(app('usedMetrics')({ attempts: 0, seconds: null })), ['attempts']);
     assert.deepEqual(plain(app('usedMetrics')({ attempts: NaN, seconds: -1 })), []);
-    const many = Array.from({ length: 9 }, (_, i) => ({ id: 'l' + i, name: 'L' + i, kind: 'classic', attN: (i + 1) * 100, tN: (9 - i) * 1000 }));
-    const target = { attempts: 450, seconds: null };
-    const groups = app('estimateGroups')(app('estimateReferences')(many, 'classic', null, target), target);
-    assert.ok(groups.higher.every(reference => reference.attempts >= 450) && groups.lower.every(reference => reference.attempts < 450), 'higher and lower by attempts alone');
-    assert.equal(groups.higher.length + groups.lower.length, 4);
 });
 
-test('the estimator starts with the two paths, each path searches its own way, and Cancel goes back without touching the comparison', () => {
+test('the estimator starts with the two paths, each path searches its own way, and Back goes back without touching the comparison', () => {
     const f = screen();
     f.app("ui.comparison.slots = ['c0', 'c1']");
     const start = f.app('compareScreen()');

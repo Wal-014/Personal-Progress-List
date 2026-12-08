@@ -40,7 +40,7 @@ const canEdit = () => !viewing;
  * The estimator's state. `path` is the user's choice, 'scratch' or 'own', or null before it; `ownKind` is the list searched on the own path.
  * `form` is the level form that opened the estimator over itself, or null on the Compare screen.
  */
-const emptyEstimate = () => ({ path: null, ownKind: 'classic', form: null, id: null, level: null, attempts: '', seconds: null, page: 0, position: '' });
+const emptyEstimate = () => ({ path: null, ownKind: 'classic', form: null, id: null, level: null, attempts: '', seconds: null, position: '' });
 
 /** Interface state: screen, selection, search, statistics views (rankings, comparison, timeline), theme and language. */
 let ui = {

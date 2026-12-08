@@ -1,8 +1,9 @@
-/* global document, getComputedStyle, innerWidth */
+/* global document, innerWidth, estimateResult, scrollerOf */
 
 /**
- * The estimator finds ranked, unplaced and new levels, asks only for the figures that are missing, shows the closest references and
- * explores higher and lower ones without losing the target, by mouse, keyboard and on phones. Pass this to the browser runner.
+ * The estimator finds ranked, unplaced and new levels, asks only for the figures that are missing, shows the whole ranking with the
+ * closest references marked, jumps to them and picks a position from a card or the field without losing the target, by mouse,
+ * keyboard and on phones. Pass this to the browser runner.
  */
 export default async function checkEstimate(page) {
     const check = (condition, message) => { if (!condition) throw new Error(message); };
@@ -14,7 +15,11 @@ export default async function checkEstimate(page) {
             .concat([{ id: 'p0', name: 'Platform only', kind: 'platform', attN: 5, tN: 5, tags: [], deaths: {} }, { id: 'half', name: 'Half recorded', kind: 'classic', attN: 5000, tags: [], deaths: {} }]);
         profile.order = { classic: profile.levels.slice(0, 25).map(level => level.id), platform: [] };
         save(); ui.estimate = emptyEstimate(); ui.compareView = 'lists'; ui.tab = 'compare'; render()`);
-    const names = () => page.$$eval('.estimate-reference .nm', nodes => nodes.map(node => node.textContent));
+    const names = () => page.evaluate(() => estimateResult().closest?.map(reference => reference.level.name) ?? []);
+    const centered = (rank, label) => page.waitForFunction(rank => {
+        const pane = document.querySelector('.estimate-ranking'), row = pane.querySelector(`[data-rank="${rank}"]`).getBoundingClientRect(), box = pane.getBoundingClientRect();
+        return Math.abs((row.top + row.bottom) / 2 - (box.top + box.bottom) / 2) < 6;
+    }, rank, { timeout: 3000 }).catch(() => { throw new Error(`${label}: #${rank} is not brought to the middle of the ranking`); });
     const status = () => page.textContent('#estimate-status');
     const path = async choice => {
         if (await page.locator('[data-act=estimate-back]').count())
@@ -38,11 +43,11 @@ export default async function checkEstimate(page) {
             check(await page.locator('[data-act=compare-view][data-v=estimate][aria-pressed=true]').count() == 1, `${label}: the view does not change`);
             check((await page.textContent('.estimate-note')).includes(lang == 'es' ? 'no una dificultad oficial' : 'not an official'), `${label}: the result passes for an official rating`);
 
-            // The two paths come first; Cancel goes back to them.
+            // The two paths come first; Back returns to them.
             check(await page.locator('.estimate-choice').count() == 2 && await page.locator('#gdq, #est-own-q').count() == 0, `${label}: the paths are not offered first`);
             await path('scratch');
             await page.click('[data-act=estimate-back]');
-            check(await page.locator('.estimate-choice').count() == 2 && await page.evaluate(() => document.activeElement.matches('.estimate-choice')), `${label}: Cancel does not return to the paths`);
+            check(await page.locator('.estimate-choice').count() == 2 && await page.evaluate(() => document.activeElement.matches('.estimate-choice')), `${label}: Back does not return to the paths`);
 
             // Ranked level of the profile, found by name.
             await (await own('classic level 12', 'c12')).press('Enter');
@@ -51,16 +56,35 @@ export default async function checkEstimate(page) {
             check(await page.evaluate(() => document.activeElement.matches('[data-act=estimate-clear]')), `${label}: choosing a level loses the focus`);
             check((await page.textContent('.estimate-target')).includes('#13'), `${label}: the target does not show its place`);
 
-            // Explore both ways and back; the target stays.
-            await page.locator('[data-act=estimate-page][data-v="1"]').press('Enter');
-            const higher = await names();
-            check(higher.length == 5 && !higher.includes('Classic level 13') && higher.every(name => +name.split(' ')[2] > 12), `${label}: higher references are wrong ${higher}`);
-            for (let step = 0; step < 6 && !await page.locator('.estimate-explorer button').last().isDisabled(); step++)
-                await page.locator('.estimate-explorer button').last().press('Enter');
-            check((await names()).includes('Classic level 29') && await page.evaluate(() => document.activeElement.closest('.estimate-explorer')), `${label}: the highest level or the focus is lost ${await names()}`);
-            await page.evaluate("document.querySelector('[data-act=estimate-page][data-v=\"0\"]').click(); document.querySelector('[data-act=estimate-page][data-v=\"-1\"]').click()");
-            check((await names()).every(name => +name.split(' ')[2] < 12), `${label}: lower references are wrong ${await names()}`);
-            check((await page.textContent('.estimate-target .nm')) == 'Classic level 12', `${label}: exploring changes the target`);
+            // The whole ranking in its own order: the similar levels and the level itself are marked, the suggestion is picked.
+            const ranking = await page.evaluate(() => [...document.querySelectorAll('.estimate-ranking [data-rank]')].map(row => [+row.dataset.rank, row.firstElementChild.className.replace('obj stat-card estimate-card', '').trim()]));
+            check(ranking.length == 25 && ranking.every(([rank], index) => rank == index + 1), `${label}: the ranking is not complete ${ranking.length}`);
+            check(ranking.filter(([, marks]) => marks.includes('is-similar')).map(([rank]) => rank).join() == '11,12,14,15,16' && ranking[12][1] == 'is-target' && ranking[13][1] == 'is-similar is-chosen',
+                `${label}: marks ${JSON.stringify(ranking.slice(9, 17))}`);
+            check((await page.$$eval('[data-act=estimate-jump] b', nodes => nodes.map(node => node.textContent))).join() == '#11–12,#14–16', `${label}: consecutive ranks do not share a shortcut`);
+
+            // A shortcut, by keyboard, brings its levels to the middle of the ranking without moving the page, and marks them.
+            await page.evaluate(() => { document.querySelector('.estimate-ranking').scrollTop = 0; });
+            const pageTop = () => page.evaluate(() => Math.round(scrollerOf(document.querySelector('.estimate-ranking').parentElement).scrollTop));
+            await page.locator('[data-act=estimate-jump]').last().focus();
+            const before = await pageTop();
+            await page.keyboard.press('Enter');
+            await centered(15, label);
+            const jumped = await page.evaluate(() => ({ flashing: [...document.querySelectorAll('.estimate-card.is-flash')].map(card => card.parentElement.dataset.rank).join(), current: document.querySelector('[data-act=estimate-jump][aria-current=true] b')?.textContent }));
+            check(jumped.flashing == '14,15,16' && jumped.current == '#14–16' && await pageTop() == before, `${label}: the shortcut ${JSON.stringify(jumped)}, page ${before} → ${await pageTop()}`);
+
+            // Picking a card fills the position and says where the level goes; the focus stays in the ranking.
+            await page.locator('.estimate-ranking [data-rank="3"] > button').click();
+            const picked = await page.evaluate(() => ({ value: document.querySelector('#est-position').value, pressed: [...document.querySelectorAll('.estimate-ranking [aria-pressed=true]')].map(card => card.parentElement.dataset.rank).join(),
+                text: document.querySelector('#est-position-place').textContent, focus: document.activeElement.closest('[data-rank]')?.dataset.rank }));
+            check(picked.value == '3' && picked.pressed == '3' && picked.focus == '3' && /#3: .*Classic level 1 .*Classic level 2\./.test(picked.text), `${label}: picking a card ${JSON.stringify(picked)}`);
+
+            // Typing a position picks its card and brings it into view.
+            await page.fill('#est-position', '20');
+            await centered(20, label);
+            const typed = await page.evaluate(() => ({ pressed: [...document.querySelectorAll('.estimate-ranking [aria-pressed=true]')].map(card => card.parentElement.dataset.rank).join(), text: document.querySelector('#est-position-place').textContent }));
+            check(typed.pressed == '20' && /#20: .*Classic level 19 .*Classic level 20\./.test(typed.text), `${label}: typing a position ${JSON.stringify(typed)}`);
+            check((await page.textContent('.estimate-target .nm')) == 'Classic level 12', `${label}: browsing changes the target`);
 
             // Unplaced level, by ID.
             await page.click('[data-act=estimate-clear]');
@@ -107,12 +131,12 @@ export default async function checkEstimate(page) {
             await (await own('classic level 12', 'c12')).click();
             const layout = await page.evaluate(() => ({
                 sideways: document.documentElement.scrollWidth - innerWidth, inner: document.querySelector('.estimate').scrollWidth - document.querySelector('.estimate').clientWidth,
-                small: [...document.querySelectorAll('.estimate-explorer button, .estimate-target > button, #estimate-own button, .estimate-path > button, .estimate-choice, .compare-views button')].filter(node => node.getBoundingClientRect().height < 40).length,
-                clipped: [...document.querySelectorAll('.estimate-reference dd, .estimate-reference .nm')].filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflow != 'hidden').length
+                small: [...document.querySelectorAll('[data-act=estimate-jump], .estimate-target > button, #estimate-own button, .estimate-path > button, .estimate-choice, .compare-views button, .estimate-card')].filter(node => node.getBoundingClientRect().height < 40).length,
+                ranking: document.querySelector('.estimate-ranking').scrollWidth - document.querySelector('.estimate-ranking').clientWidth
             }));
-            check(layout.sideways <= 0 && layout.inner <= 0 && !layout.small && !layout.clipped, `${label}: layout ${JSON.stringify(layout)}`);
-            await page.locator('.estimate-explorer').scrollIntoViewIfNeeded();
-            check(await page.locator('.estimate-explorer').isVisible(), `${label}: the explorer cannot be reached`);
+            check(layout.sideways <= 0 && layout.inner <= 0 && !layout.small && layout.ranking <= 0, `${label}: layout ${JSON.stringify(layout)}`);
+            await page.locator('#estimate-place').scrollIntoViewIfNeeded();
+            check(await page.locator('#estimate-place').isVisible(), `${label}: the place cannot be reached`);
             await page.click('[data-act=compare-view][data-v=lists]');
             check(await page.locator('.compare-panel').count() == 1, `${label}: the comparison does not come back`);
             await page.click('[data-act=compare-view][data-v=estimate]');
