@@ -116,11 +116,11 @@ function estimateOwnSearch() {
     return `<form id=estimate-search class=estimate-own-search>${statsSegments('estimate-kind', ui.estimate.ownKind, ['classic', 'platform'].map(kind => [kind, t(kind)]), t('kind'))}<label for=est-own-q>${t('estOwnSearch')}</label><input id=est-own-q type=search maxlength=40 autocomplete=off><div id=estimate-own class=estimate-own></div></form>`;
 }
 
-/** The chosen path: which one it is and a way back to the choice, its search, and the target with its results. */
+/** The chosen path: a way back to the choice before its name, its search, and the target with its results. */
 function estimatePathView() {
     const own = ui.estimate.path == 'own';
     const search = own ? estimateOwnSearch() : `<form id=estimate-search>${levelSearchBox('estSearchHint')}</form>`;
-    return `<div class=estimate-path><span class=estimate-step>${t(own ? 'estOwnPath' : 'estScratch')}</span><button type=button data-act=estimate-cancel>${t('cancel')}</button></div>${search}<div class=estimate-body>${estimateBody()}</div>`;
+    return `<div class=estimate-path><button type=button data-act=estimate-back>${ICONS.actionBack}<span>${t('back2')}</span></button><span class=estimate-step>${t(own ? 'estOwnPath' : 'estScratch')}</span></div>${search}<div class=estimate-body>${estimateBody()}</div>`;
 }
 
 const estimateFlow = () => ui.estimate.path ? estimatePathView() : estimateStart();
@@ -161,7 +161,7 @@ function renderEstimateOwnMatches(query) {
 }
 
 /**
- * Moves to the chosen path, or back to the choice with null (Cancel), and puts the focus where the user goes next.
+ * Moves to the chosen path, or back to the choice with null (Back), and puts the focus where the user goes next.
  * The comparison view keeps its own state either way.
  */
 function showEstimatePath(path) {

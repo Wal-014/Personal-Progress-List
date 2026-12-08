@@ -177,3 +177,22 @@ test('hover paint and transitions respect input and motion preferences', () => {
             assert.ok(insideMedia('(prefers-reduced-motion: no-preference)'), selector);
     }
 });
+
+test('controls flush with the screen pane keep their whole focus ring inside its scroll clip, without moving', () => {
+    const pane = blocks.find(({ selector, parents }) => selector === '.shell-main > .legacy-surface' && !parents.length)?.declarations ?? [];
+    assert.ok(pane.includes('--focus-gutter: calc(2 * var(--size-focus))'), 'the gutter covers the ring width and its offset');
+    assert.ok(pane.includes('padding: var(--focus-gutter)'));
+    assert.ok(pane.includes('margin: calc(-1 * var(--focus-gutter))'));
+});
+
+test('text fields fade their focus ring in and out without overriding any focus rule or forced colors', () => {
+    const fields = blocks.filter(({ selector }) => /^:where\(input:not\(\[type=checkbox\]/.test(selector));
+    assert.equal(fields.length, 1);
+    const [{ selector, parents, declarations }] = fields;
+    assert.match(selector, /\btextarea\)$/, 'the whole selector sits inside :where, so its specificity is zero');
+    assert.ok(parents.some(parent => parent.selector === '@media (prefers-reduced-motion: no-preference) and (forced-colors: none)'));
+    assert.ok(declarations.includes('outline: var(--size-focus) solid transparent'));
+    assert.ok(declarations.some(value => /^transition:.*outline-color var\(--motion-selection\).*outline-offset var\(--motion-selection\)/.test(value)));
+    for (const type of ['checkbox', 'radio', 'range', 'color'])
+        assert.ok(selector.includes(`[type=${type}]`), `${type} inputs keep their own focus style`);
+});

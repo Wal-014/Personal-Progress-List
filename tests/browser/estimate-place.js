@@ -19,8 +19,8 @@ export default async function checkEstimatePlace(page) {
     // The background ranking sync may fill these positions at any time.
     const record = id => page.evaluate(`JSON.stringify({ ...findLevel('${id}'), ar: 0, gdl: 0 })`);
     const path = async choice => {
-        if (await page.locator('[data-act=estimate-cancel]').count())
-            await page.click('[data-act=estimate-cancel]');
+        if (await page.locator('[data-act=estimate-back]').count())
+            await page.click('[data-act=estimate-back]');
         await page.click(`[data-act=estimate-path][data-v=${choice}]`);
     };
     const pick = async (query, id) => {
