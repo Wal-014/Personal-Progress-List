@@ -1,4 +1,4 @@
-/* global document, innerWidth, ui, profile, findLevel, emptyEstimate */
+/* global document, innerWidth, ui, profile, findLevel, emptyEstimate, estimateResult */
 
 /**
  * Estimate rank opens over the Add and Edit level forms without moving or changing them, estimates the form's own totals,
@@ -14,7 +14,7 @@ export default async function checkEstimateForm(page) {
     const overlay = page.locator('dialog.estimate-overlay[open]');
     const layout = scope => page.evaluate(root => [...document.querySelectorAll(root + ' #fm input, ' + root + ' #fm textarea, ' + root + ' #fm button')]
         .map(node => { const box = node.getBoundingClientRect(); return [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)].join(); }).join('|'), scope);
-    const names = () => page.$$eval('dialog.estimate-overlay .estimate-reference .nm', nodes => nodes.map(node => node.textContent));
+    const names = () => page.evaluate(() => estimateResult().closest?.map(reference => reference.level.name) ?? []);
 
     for (const [width, height] of [[1280, 900], [390, 844]]) {
         const label = `${width}x${height}`;
@@ -46,7 +46,7 @@ export default async function checkEstimateForm(page) {
         // Picking a position fills only the form's position; saving the form saves it with the rest.
         await button.click();
         await overlay.waitFor();
-        const use = overlay.locator('[data-act=estimate-use]').first();
+        const use = overlay.locator('.estimate-card.is-similar').first();
         const rank = await use.getAttribute('data-v');
         await use.click();
         check(await page.inputValue('dialog.estimate-overlay #est-position') == rank, `${label}: a reference does not give its place`);

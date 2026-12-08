@@ -184,7 +184,7 @@ const ACTIONS = {
     'estimate-form': a => openFormEstimate(a.form),
     'estimate-close': () => closeFormEstimate(),
     'estimate-clear': () => clearEstimate(),
-    'estimate-page': a => setEstimatePage(+a.dataset.v),
+    'estimate-jump': a => jumpToEstimateRank(a),
     'estimate-use': a => useEstimatePosition(+a.dataset.v),
     'compare-pick': (a, id) => pickComparisonLevel(id),
     'compare-option': (button, id) => {
@@ -680,7 +680,7 @@ document.body.oninput = e => {
     if (e.target.form?.id == 'estimate-metrics')
         setEstimateMetrics(e.target.form);
     if (e.target.id == 'est-position')
-        ui.estimate.position = e.target.value;
+        setEstimatePosition(e.target.value);
     if (e.target.id == 'gdq')
         scheduleLevelSearch();
     if (e.target.id == 'est-own-q')
