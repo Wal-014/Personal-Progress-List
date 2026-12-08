@@ -49,10 +49,18 @@ function renderComparison() {
         qs(focused)?.focus({ preventScroll: true });
 }
 
+const COMPARE_VIEWS = [['lists', 'compareViewLists'], ['estimate', 'compareViewEstimate']];
+
+/** Compare and Estimate are the screen's two views, so they read as its title: large text labels, not a filter. */
+function compareViewSwitch() {
+    const view = ([value, label]) => `<button type=button data-act=compare-view data-v=${value} aria-pressed=${ui.compareView == value}>${t(label)}</button>`;
+    return `<div class=view-switch role=group aria-label="${t('compare')}">${COMPARE_VIEWS.map(view).join('')}</div>`;
+}
+
 function compareScreen() {
     if (!profile.levels.length)
         return canEdit() ? emptyList({ icon: ICONS.navCompare, title: t('emptyListTitle'), text: t('compareEmptyText'), action: 'add' }) : `<p class=by>${t('publicNoLevels')}</p>`;
-    return `<div class=compare-screen><div class=compare-views>${statsSegments('compare-view', ui.compareView, [['lists', t('compareViewLists')], ['estimate', t('compareViewEstimate')]], t('compare'))}</div>${ui.compareView == 'estimate' ? estimateScreen() : `<div class=compare-lists>${comparisonHtml()}</div>`}</div>`;
+    return `<div class=compare-screen><div class=compare-views>${compareViewSwitch()}</div>${ui.compareView == 'estimate' ? estimateScreen() : `<div class=compare-lists>${comparisonHtml()}</div>`}</div>`;
 }
 
 function setCompareView(view) {
