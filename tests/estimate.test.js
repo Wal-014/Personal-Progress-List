@@ -103,6 +103,7 @@ test('a target already in the profile reuses its record, is left out of the refe
         assert.doesNotMatch(html, /id=estimate-metrics/);
         assert.deepEqual(closestNames(f), ['<Unplaced>', 'Level 5', 'Level 3', 'Level 6', 'Level 7']);
         assert.deepEqual(cards(html).slice(4), [[5, 'is-target'], [6, 'is-similar is-chosen']], 'the level keeps its own card, and the suggestion is the rank of the closest ranked level');
+        assert.doesNotMatch(html, /estimate-end/, 'a ranked level has no place after the last one');
     }
 });
 
