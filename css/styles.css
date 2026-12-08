@@ -3260,7 +3260,9 @@ legend:has(> .help-tip) {
 
 /* ===== Wishlist runs ===== */
 /* The progress from 0% and each run's added stretch sit at their places on the track; the bare track is what nothing covers. */
+.run-track { position: relative; display: flex; flex: 1; align-items: center; align-self: stretch; min-width: 0; }
 .run-bar { position: relative; }
+.runs-panel .run-bar { flex: 1; min-width: 0; height: 16px; margin: 0; }
 .run-bar > i {
   position: absolute;
   inset-block: 0;
@@ -3268,11 +3270,57 @@ legend:has(> .help-tip) {
   width: calc(var(--pct) * 1%);
   min-width: 2px;
 }
-.s-prog .wprog .run-bar > .run-segment, .run-key-run { background: var(--color-accent); }
+.run-bar > .run-base, .run-key-base { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--fg) 20%, transparent) 3px 6px), var(--or); }
+.s-prog .wprog .run-bar > .run-segment, .run-bar > .run-segment, .run-key-run { background: var(--color-accent); }
 /* A dark edge starts every run, so two runs that meet still read as two. */
 .run-bar > .run-segment { box-shadow: inset 2px 0 0 rgba(0, 0, 0, .65); }
 
-/* A card with runs gives their history a full row under the progress. */
+/* The highlight and the run buttons leave out the bar's border, so their percentages line up with the parts inside it. */
+.run-pick, .run-hits { position: absolute; inset: 0 var(--size-border); }
+/* Above the run buttons, which take the pointer through it. */
+.run-pick { --run-mark-half: 8px; z-index: 1; pointer-events: none; }
+.runs-panel .run-pick { --run-mark-half: 13px; }
+/* The run's whole range, also where other runs already cover it, as a band with an edge at each end. */
+.run-mark {
+  position: absolute;
+  top: calc(50% - var(--run-mark-half));
+  left: calc(var(--from) * 1%);
+  width: calc(var(--pct) * 1%);
+  min-width: 6px;
+  height: calc(2 * var(--run-mark-half));
+  background: color-mix(in srgb, var(--fg) 30%, transparent);
+  border-inline: 3px solid var(--fg);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #000;
+}
+/* The start is written under the bar and the end above it, so close edges never cover each other. */
+.run-mark-from, .run-mark-to { position: absolute; width: 3em; color: var(--fg); font: 700 10px/10px var(--font-ui); font-variant-numeric: tabular-nums; }
+.run-mark-from { top: calc(50% + var(--run-mark-half)); left: clamp(0px, calc(var(--from) * 1%), calc(100% - 3em)); }
+.run-mark-to { bottom: calc(50% + var(--run-mark-half)); left: clamp(0px, calc(var(--pct) * 1% - 3em), calc(100% - 3em)); text-align: end; }
+.run-track > .run-hits > .run-hit {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--from) * 1%);
+  width: calc(var(--pct) * 1%);
+  min-width: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The highlight over the bar says which run is picked; the shared pressed-button fill would hide it. */
+.run-track > .run-hits > .run-hit:is([aria-pressed=true], :active) { background: transparent; border: 0; box-shadow: none; }
+@media (hover: hover) and (forced-colors: none) {
+  .run-track > .run-hits > .run-hit:hover { background: transparent; }
+}
+.run-track > .run-hits > .run-hit:focus-visible { outline: var(--size-focus) solid var(--color-focus); outline-offset: 0; }
+
+/* A card with runs gives them one line under the progress: the button that opens them and the highlighted run. */
 .wi > .wruns { grid-area: runs; min-width: 0; }
 .wi:has(> .wruns) {
   grid-template-areas:
@@ -3303,33 +3351,45 @@ legend:has(> .help-tip) {
   }
 }
 
-.wruns > summary {
-  width: fit-content;
-  min-height: 32px;
-  padding-inline: var(--space-4);
-  color: var(--fg);
-  font: 600 13px/32px var(--font-ui);
-  cursor: pointer;
-}
-.wruns[open] > summary { margin-bottom: var(--space-8); }
-.run-legend { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); margin: 0 0 var(--space-8); color: var(--fg); font-size: 12px; }
+.wruns { display: flex; align-items: center; gap: var(--space-8); }
+.wruns > button { flex: none; min-height: 32px; }
+.run-readout { min-width: 0; overflow: hidden; color: var(--color-text-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.run-readout b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.runs-box { max-width: 36rem; }
+.runs-panel { display: grid; gap: var(--space-8); }
+.runs-panel > .run-track { height: 52px; }
+.run-legend { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); margin: 0; color: var(--fg); font-size: 12px; }
 .run-legend > span { display: inline-flex; align-items: center; gap: var(--space-4); }
 .run-legend i { display: inline-block; width: 16px; height: 8px; border: 1px solid #000; border-radius: 2px; }
-.run-key-base { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--fg) 20%, transparent) 3px 6px), var(--or); }
 .run-key-gap { background: rgba(255, 255, 255, .12); }
-.run-add { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-8); margin-bottom: var(--space-8); }
+.run-add { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-8); }
 .run-field { display: grid; gap: 2px; margin: 0; color: var(--fg); font-size: 12px; }
 .run-field input { width: 7ch; min-height: 36px; text-align: center; }
 .run-add > button { min-height: 36px; }
 .run-list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
 .run-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); min-height: 36px; color: var(--fg); font-size: 13px; }
-.run-range { font-weight: 700; font-variant-numeric: tabular-nums; }
+.run-list > li > .run-range {
+  min-height: 36px;
+  padding: 0 var(--space-8);
+  color: var(--fg);
+  font: 700 13px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+@media (hover: hover) and (forced-colors: none) {
+  .run-list > li > .run-range:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+}
+.run-list > li > .run-range[aria-pressed=true] { border-color: var(--fg); }
 .run-count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .run-flag { padding: 0 var(--space-8); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); color: var(--color-accent); font-size: 11px; font-weight: 700; }
 .run-actions { display: inline-flex; gap: var(--space-4); margin-inline-start: auto; }
 
 @media (pointer: coarse) {
-  .xs-txt, .wpct input, .wseg button, .wruns > summary, .run-field input, .run-add > button, .run-actions button {
+  .xs-txt, .wpct input, .wseg button, .wruns > button, .run-field input, .run-add > button, .run-actions button, .run-list .run-range {
     min-height: 44px;
   }
 

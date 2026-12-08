@@ -190,18 +190,19 @@ for (const status of ['todo', 'done'])
 
 for (const [value, expected] of [['-5', 0], ['150', 100], ['63.6', 64], ['', 0]])
     test(`setWishlistPercent normalizes ${JSON.stringify(value)} and updates without rendering`, () => {
-        const f = fixture(), parts = { '.wprog .pb': {}, '.run-list': {} };
+        const f = fixture(), parts = { '.run-track': {} };
         f.item.runs = [{ from: 70, to: 90, count: 2 }];
         const input = { dataset: { wp: 'i1' }, value, closest: () => ({ querySelector: selector => parts[selector] }) };
         f.app('setWishlistPercent')(input);
         assert.equal(f.item.pct, expected);
         assert.equal(String(input.value), String(expected));
         const base = expected ? `<i class=run-base data-from="0" data-pct="${expected}"` : '';
-        assert.equal(parts['.wprog .pb'].outerHTML.includes(base), true);
-        assert.equal(/class=run-base/.test(parts['.wprog .pb'].outerHTML), expected > 0, 'no progress from 0% draws no base');
-        assert.equal(parts['.wprog .pb'].outerHTML.includes('data-from="70" data-pct="20"'), expected < 90, 'the run shows while it adds coverage');
-        assert.match(parts['.run-list'].outerHTML, /^<ol class=run-list><li( class=run-shown)?><span class=run-range>70% → 90%<\/span>/);
-        assert.equal(parts['.run-list'].outerHTML.includes('In the bar'), expected < 90);
+        const track = parts['.run-track'].outerHTML;
+        assert.match(track, /^<div class=run-track data-id="i1">/);
+        assert.equal(track.includes(base), true);
+        assert.equal(/class=run-base/.test(track), expected > 0, 'no progress from 0% draws no base');
+        assert.equal(track.includes('<i class=run-segment data-from="70" data-pct="20">'), expected < 90, 'the run shows while it adds coverage');
+        assert.equal(track.includes('data-act=wrunpick'), expected < 90, 'a run the bar leaves out has no button on it');
         assert.deepEqual(f.calls, ['save']);
     });
 
@@ -714,36 +715,52 @@ const runInputs = (from, to) => {
     return { inputs, button: { dataset: { id: 'i1' }, closest: () => ({ querySelector: selector => inputs[selector] }) } };
 };
 
-test('an in-progress card draws the progress from 0%, the runs that extend it and every recorded range in its history', () => {
+test('an in-progress card draws the progress from 0% and the runs that extend it, with one line for runs however many there are', () => {
     const f = fixture();
     f.item.pct = 43;
     f.item.runs = [{ from: 64, to: 100, count: 1 }, { from: 29, to: 80, count: 3 }, { from: 30, to: 40, count: 1 }, { from: 0, to: 20, count: 2 }];
     const html = f.app('wishlistCard')(f.item);
-    assert.deepEqual([...html.matchAll(/<i class=(run-base|run-segment) data-from="(\d+)" data-pct="(\d+)" title="([^"]+)"/g)].map(match => match.slice(1)),
-        [['run-base', '0', '43', 'From 0% · 43%'], ['run-segment', '43', '37', '29% → 80% · ×3'], ['run-segment', '80', '20', '64% → 100% · ×1']]);
+    assert.deepEqual([...html.matchAll(/<i class=(run-base|run-segment) data-from="(\d+)" data-pct="(\d+)"><\/i>/g)].map(match => match.slice(1)),
+        [['run-base', '0', '43'], ['run-segment', '43', '37'], ['run-segment', '80', '20']]);
     assert.match(html, /<div class="pb run-bar" role=img aria-label="From 0% 0–43%, 43–80% \(29% → 80%\), 80–100% \(64% → 100%\)">/);
+    assert.deepEqual([...html.matchAll(/<button type=button class=run-hit data-act=wrunpick data-id="i1" data-v="([\d-]+)" aria-pressed=false data-from="(\d+)" data-pct="(\d+)" aria-label="([^"]+)">/g)].map(match => match.slice(1)),
+        [['29-80', '43', '37', 'Show 29% → 80% on the bar, ×3'], ['64-100', '80', '20', 'Show 64% → 100% on the bar, ×1']], 'each run the bar shows has a button over its part');
+    assert.match(html, /<div class=run-hits role=group aria-label="Runs on the bar">/);
+    assert.match(html, /<span class=run-pick aria-hidden=true><\/span>/, 'nothing is highlighted yet');
+    assert.match(html, /<div class=wruns><button type=button class=xs-txt data-act=wruns data-id="i1" aria-haspopup=dialog>Runs · 4<\/button><span class=run-readout data-id="i1">Pick a run on the bar to see its whole range<\/span><\/div>/);
+    assert.doesNotMatch(html, /run-list|run-add|data-act=wrun(add|less|del)/, 'the history and its editing live in the dialog');
+});
+
+test('the runs dialog lists every range, marks those the bar shows, and records or takes them back', () => {
+    const f = fixture();
+    f.item.pct = 43;
+    f.item.runs = [{ from: 64, to: 100, count: 1 }, { from: 29, to: 80, count: 3 }, { from: 30, to: 40, count: 1 }, { from: 0, to: 20, count: 2 }];
+    const html = f.app('runsDialog')(f.item);
+    assert.match(html, /^<div class="box runs-box"><h2>Runs · A \$&amp; &lt;level&gt;<\/h2><div class=runs-panel><div class=run-track data-id="i1">/);
     const history = html.match(/<ol class=run-list>(.*?)<\/ol>/)[1];
-    assert.deepEqual([...history.matchAll(/<li( class=run-shown)?><span class=run-range>([^<]+)<\/span><span class=run-count>×(\d+)<\/span>/g)].map(([, shown, range, count]) => [range, +count, !!shown]),
+    assert.deepEqual([...history.matchAll(/<li( class=run-shown)?><button type=button class=run-range data-act=wrunpick data-id="i1" data-v="[\d-]+" aria-pressed=false>([^<]+)<\/button><span class=run-count>×(\d+)<\/span>/g)].map(([, shown, range, count]) => [range, +count, !!shown]),
         [['0% → 20%', 2, false], ['29% → 80%', 3, true], ['30% → 40%', 1, false], ['64% → 100%', 1, true]]);
     assert.equal((history.match(/In the bar/g) || []).length, 2);
-    assert.match(html, /<summary>Runs · 4<\/summary><p class=run-legend>.*From 0%.*Runs that extend the progress.*Not covered/);
+    assert.match(html, /<p class=run-legend>.*From 0%.*Runs that extend the progress.*Not covered/);
     assert.match(html, /<input type=number min=0 max=99 step=1 inputmode=numeric data-run=from data-id="i1">.*<input type=number min=1 max=100 step=1 inputmode=numeric data-run=to data-id="i1">.*data-act=wrunadd data-id="i1">/);
     assert.equal((html.match(/data-act=wrunless/g) || []).length, 2, 'only ranges reached more than once can lose one');
     assert.equal((html.match(/data-act=wrundel/g) || []).length, 4);
+    assert.match(html, /<button type=button data-act=close>Close<\/button>/);
 });
 
-test('read-only cards show the bar and the history without editing, and other statuses keep runs without showing them', () => {
+test('visitors see the bar, the runs line and the dialog without editing, and other statuses keep runs without showing them', () => {
     const f = fixture();
     f.item.runs = [{ from: 70, to: 90, count: 1 }];
     f.app("viewing = { username: 'visitor' }");
     const html = f.app('wishlistCard')(f.item);
     assert.match(html, /data-from="70" data-pct="20"/);
-    assert.match(html, /<details class=wruns><summary>Runs · 1<\/summary>/);
-    assert.doesNotMatch(html, /data-run=|data-act=wrun/);
+    assert.match(html, /data-act=wruns data-id="i1" aria-haspopup=dialog>Runs · 1</);
+    assert.doesNotMatch(f.app('runsDialog')(f.item), /data-run=|data-act=wrun(add|less|del)/);
     delete f.item.runs;
     assert.doesNotMatch(f.app('wishlistCard')(f.item), /class=wruns/, 'nothing to show to a visitor');
     f.app('viewing = null');
-    assert.match(f.app('wishlistCard')(f.item), /<p class=by>No runs yet\./);
+    assert.match(f.app('wishlistCard')(f.item), /Runs · 0<\/button><span class=run-readout data-id="i1"><\/span>/, 'no hint while there is nothing to pick');
+    assert.match(f.app('runsDialog')(f.item), /<p class=by>No runs yet\./);
     f.item.runs = [{ from: 70, to: 90, count: 1 }];
     for (const status of ['todo', 'done']) {
         f.item.status = status;
@@ -762,7 +779,12 @@ test('a typed run is recorded, saved and announced; the same range again counts 
     assert.equal(f.item.pct, 63);
     assert.deepEqual(f.calls.filter(call => call == 'save').length, 2);
     assert.equal(f.calls.filter(call => call[0] == 'render').length, 2);
-    assert.equal(f.app('openRunHistories').has('i1'), true, 'the history stays open after the redraw');
+    const panel = { outerHTML: '' }, from = { focused: 0, focus() { this.focused++; } };
+    f.nodes.set('#md .runs-panel', panel);
+    f.nodes.set('#md [data-run=from]', from);
+    f.app('addWishlistRun')(runInputs('29', '80').button);
+    assert.match(panel.outerHTML, /^<div class=runs-panel>.*×3/, 'an open dialog is redrawn with the new count');
+    assert.equal(from.focused, 1, 'and is back at its start field for the next run');
     const { button } = runInputs('0', '90');
     f.app('addWishlistRun')(button);
     assert.equal(f.item.pct, 90, 'a further run from 0% raises the progress from 0%');
@@ -816,11 +838,81 @@ test('taking back a run removes one or the whole range and keeps everything else
     assert.equal(f.item.runs.length, 1);
 });
 
-test('the open state of a run history follows the toggle and survives redraws', () => {
+/** A document whose run bars, readouts and run buttons are recorded, for the in-place highlight. */
+function runPickPage(f) {
+    const marks = [{ outerHTML: '' }, { outerHTML: '' }], readouts = [{ innerHTML: '' }], buttons = ['29-80', '64-100'].map(v => ({ dataset: { v }, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } }));
+    const nodes = { '.run-track[data-id="i1"] > .run-pick': marks, '.run-readout[data-id="i1"]': readouts, '[data-act=wrunpick][data-id="i1"]': buttons };
+    f.context.document.querySelectorAll = selector => nodes[selector] || [];
+    const pressed = () => buttons.filter(button => button.attributes['aria-pressed'] == 'true').map(button => button.dataset.v);
+    return { marks, readouts, pressed };
+}
+
+const pickButton = v => ({ dataset: { id: 'i1', v } });
+
+test('picking a run highlights its whole range on every bar of the item; picking it again or Escape lets it go, another run takes its place', () => {
+    const f = fixture(), page = runPickPage(f);
+    f.item.pct = 43;
+    f.item.runs = [{ from: 29, to: 80, count: 3 }, { from: 64, to: 100, count: 1 }];
+    f.app('pickWishlistRun')(pickButton('29-80'));
+    for (const mark of page.marks)
+        assert.equal(mark.outerHTML, '<span class=run-pick aria-hidden=true><span class=run-mark data-from="29" data-pct="51"></span><b class=run-mark-from data-from="29">29%</b><b class=run-mark-to data-pct="80">80%</b></span>', 'the range starts where the run starts, over the progress from 0%');
+    assert.equal(page.readouts[0].innerHTML, '<b>29% → 80%</b> · ×3');
+    assert.deepEqual(page.pressed(), ['29-80']);
+    const card = f.app('wishlistCard')(f.item);
+    assert.match(card, /<span class=run-pick aria-hidden=true><span class=run-mark data-from="29" data-pct="51">/, 'a redraw keeps the picked run');
+    assert.match(card, /data-v="29-80" aria-pressed=true/);
+    assert.match(card, /<span class=run-readout data-id="i1"><b>29% → 80%<\/b> · ×3<\/span>/);
+
+    f.app('pickWishlistRun')(pickButton('64-100'));
+    assert.match(page.marks[0].outerHTML, /data-from="64" data-pct="36"/);
+    assert.deepEqual(page.pressed(), ['64-100']);
+    f.app('pickWishlistRun')(pickButton('64-100'));
+    assert.equal(page.marks[0].outerHTML, '<span class=run-pick aria-hidden=true></span>');
+    assert.equal(page.readouts[0].innerHTML, 'Pick a run on the bar to see its whole range');
+    assert.deepEqual(page.pressed(), []);
+
+    f.app('pickWishlistRun')(pickButton('29-80'));
+    assert.equal(f.app('dismissRunPick')(), true);
+    assert.deepEqual(page.pressed(), []);
+    assert.equal(f.app('dismissRunPick')(), false, 'with nothing picked, Escape goes on to its usual job');
+});
+
+test('hovering or focusing a run previews its range while the picked run stays pressed, and leaving it brings the picked run back', () => {
+    const f = fixture(), page = runPickPage(f);
+    f.item.runs = [{ from: 29, to: 80, count: 3 }, { from: 64, to: 100, count: 1 }];
+    f.app('pickWishlistRun')(pickButton('29-80'));
+    const target = { closest: () => pickButton('64-100') };
+    for (const [type, from] of [['pointerover', 64], ['pointerout', 29], ['focusin', 64], ['focusout', 29]]) {
+        f.app('previewWishlistRun')({ type, target });
+        assert.match(page.marks[1].outerHTML, new RegExp(`class=run-mark data-from="${from}"`), type);
+        assert.deepEqual(page.pressed(), ['29-80'], `${type} does not change the picked run`);
+    }
+    assert.equal(page.readouts[0].innerHTML, '<b>29% → 80%</b> · ×3');
+    f.app('previewWishlistRun')({ type: 'pointerover', target: { closest: () => null } });
+    assert.match(page.marks[1].outerHTML, /data-from="29"/, 'other elements are ignored');
+});
+
+test('a pick that no longer matches a run, or an item no longer in progress, highlights nothing', () => {
+    const f = fixture(), page = runPickPage(f);
+    f.item.runs = [{ from: 29, to: 80, count: 3 }];
+    f.app('pickWishlistRun')(pickButton('29-80'));
+    f.item.runs = [];
+    assert.match(f.app('wishlistCard')(f.item), /<span class=run-pick aria-hidden=true><\/span>/);
+    f.item.status = 'done';
+    page.marks[0].outerHTML = 'untouched';
+    f.app('pickWishlistRun')(pickButton('29-80'));
+    assert.equal(page.marks[0].outerHTML, 'untouched');
+});
+
+test('Escape on a run button lets the picked run go before it closes anything', () => {
     const f = fixture();
-    const details = open => ({ open, closest: () => ({ dataset: { id: 'i1' } }) });
-    f.app('rememberRunHistory')(details(true));
-    assert.match(f.app('wishlistCard')(f.item), /<details class=wruns open>/);
-    f.app('rememberRunHistory')(details(false));
-    assert.match(f.app('wishlistCard')(f.item), /<details class=wruns>/);
+    runPickPage(f);
+    f.item.runs = [{ from: 29, to: 80, count: 3 }];
+    const escape = () => {
+        const event = { key: 'Escape', prevented: 0, stopped: 0, target: { matches: selector => selector == '[data-act=wrunpick]', closest: () => null }, preventDefault() { this.prevented++; }, stopPropagation() { this.stopped++; } };
+        return [f.app('escapeKeydown')(event), event.prevented, event.stopped];
+    };
+    f.app('pickWishlistRun')(pickButton('29-80'));
+    assert.deepEqual(escape(), [true, 1, 1]);
+    assert.deepEqual(escape(), [false, 0, 0]);
 });
