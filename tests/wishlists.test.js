@@ -201,7 +201,7 @@ for (const [value, expected] of [['-5', 0], ['150', 100], ['63.6', 64], ['', 0]]
         assert.match(track, /^<div class=run-track data-id="i1">/);
         assert.equal(track.includes(base), true);
         assert.equal(/class=run-base/.test(track), expected > 0, 'no progress from 0% draws no base');
-        assert.equal(track.includes('<i class=run-segment data-from="70" data-pct="20">'), expected < 90, 'the run shows while it adds coverage');
+        assert.equal(track.includes('<i class="run-segment run-c4" data-from="70" data-pct="20">'), expected < 90, 'the run shows while it adds coverage');
         assert.equal(track.includes('data-act=wrunpick'), expected < 90, 'a run the bar leaves out has no button on it');
         assert.deepEqual(f.calls, ['save']);
     });
@@ -720,14 +720,14 @@ test('an in-progress card draws the progress from 0% and the runs that extend it
     f.item.pct = 43;
     f.item.runs = [{ from: 64, to: 100, count: 1 }, { from: 29, to: 80, count: 3 }, { from: 30, to: 40, count: 1 }, { from: 0, to: 20, count: 2 }];
     const html = f.app('wishlistCard')(f.item);
-    assert.deepEqual([...html.matchAll(/<i class=(run-base|run-segment) data-from="(\d+)" data-pct="(\d+)"><\/i>/g)].map(match => match.slice(1)),
-        [['run-base', '0', '43'], ['run-segment', '43', '37'], ['run-segment', '80', '20']]);
+    assert.deepEqual([...html.matchAll(/<i class=(run-base|"run-segment run-c\d") data-from="(\d+)" data-pct="(\d+)"><\/i>/g)].map(match => match.slice(1)),
+        [['run-base', '0', '43'], ['"run-segment run-c3"', '43', '37'], ['"run-segment run-c4"', '80', '20']], 'each run is drawn in its own colour');
     assert.match(html, /<div class="pb run-bar" role=img aria-label="From 0% 0–43%, 43–80% \(29% → 80%\), 80–100% \(64% → 100%\)">/);
     assert.deepEqual([...html.matchAll(/<button type=button class=run-hit data-act=wrunpick data-id="i1" data-v="([\d-]+)" aria-pressed=false data-from="(\d+)" data-pct="(\d+)" aria-label="([^"]+)">/g)].map(match => match.slice(1)),
         [['29-80', '43', '37', 'Show 29% → 80% on the bar, ×3'], ['64-100', '80', '20', 'Show 64% → 100% on the bar, ×1']], 'each run the bar shows has a button over its part');
     assert.match(html, /<div class=run-hits role=group aria-label="Runs on the bar">/);
     assert.match(html, /<span class=run-pick aria-hidden=true><\/span>/, 'nothing is highlighted yet');
-    assert.match(html, /<div class=wruns><button type=button class=xs-txt data-act=wruns data-id="i1" aria-haspopup=dialog>Runs · 4<\/button><span class=run-readout data-id="i1">Pick a run on the bar to see its whole range<\/span><\/div>/);
+    assert.match(html, /<div class=wruns><button type=button class=xs-txt data-act=wruns data-id="i1" aria-haspopup=dialog>Runs · 4<\/button><span class=run-readout data-id="i1"><span class=run-readout-text>Pick a run on the bar to see its whole range<\/span><\/span><\/div>/);
     assert.doesNotMatch(html, /run-list|run-add|data-act=wrun(add|less|del)/, 'the history and its editing live in the dialog');
 });
 
@@ -738,12 +738,15 @@ test('the runs dialog lists every range, marks those the bar shows, and records 
     const html = f.app('runsDialog')(f.item);
     assert.match(html, /^<div class="box runs-box"><h2>Runs · A \$&amp; &lt;level&gt;<\/h2><div class=runs-panel><div class=run-track data-id="i1">/);
     const history = html.match(/<ol class=run-list>(.*?)<\/ol>/)[1];
-    assert.deepEqual([...history.matchAll(/<li( class=run-shown)?><button type=button class=run-range data-act=wrunpick data-id="i1" data-v="[\d-]+" aria-pressed=false>([^<]+)<\/button><span class=run-count>×(\d+)<\/span>/g)].map(([, shown, range, count]) => [range, +count, !!shown]),
-        [['0% → 20%', 2, false], ['29% → 80%', 3, true], ['30% → 40%', 1, false], ['64% → 100%', 1, true]]);
+    assert.deepEqual([...history.matchAll(/<li( class=run-shown)?><i class="run-swatch (run-c\d)" aria-hidden=true><\/i><button type=button class=run-range data-act=wrunpick data-id="i1" data-v="[\d-]+" aria-pressed=false>([^<]+)<\/button><span class=run-stepper>.*?value="(\d+)"/g)].map(([, shown, color, range, count]) => [range, color, +count, !!shown]),
+        [['0% → 20%', 'run-c5', 2, false], ['29% → 80%', 'run-c3', 3, true], ['30% → 40%', 'run-c2', 1, false], ['64% → 100%', 'run-c4', 1, true]], 'each range shows the colour it has on the bar');
     assert.equal((history.match(/In the bar/g) || []).length, 2);
     assert.match(html, /<p class=run-legend>.*From 0%.*Runs that extend the progress.*Not covered/);
     assert.match(html, /<input type=number min=0 max=99 step=1 inputmode=numeric data-run=from data-id="i1">.*<input type=number min=1 max=100 step=1 inputmode=numeric data-run=to data-id="i1">.*data-act=wrunadd data-id="i1">/);
-    assert.equal((html.match(/data-act=wrunless/g) || []).length, 2, 'only ranges reached more than once can lose one');
+    assert.match(history, /<span class=run-stepper><button type=button class=xs-txt data-act=wrunless data-id="i1" data-v="29-80" aria-label="Remove one 29% → 80%">−<\/button><input type=number min=1 max=1000000 step=1 inputmode=numeric data-run-count data-id="i1" data-v="29-80" value="3" aria-label="Times you reached 29% → 80%"><button type=button class=xs-txt data-act=wrunmore data-id="i1" data-v="29-80" aria-label="Add one 29% → 80%">\+<\/button><\/span>/);
+    assert.deepEqual([...history.matchAll(/data-act=wrunless data-id="i1" data-v="([\d-]+)" aria-label="[^"]+"( disabled)?>/g)].map(([, key, disabled]) => [key, !!disabled]),
+        [['0-20', false], ['29-80', false], ['30-40', true], ['64-100', true]], 'a range reached once cannot lose one, only be deleted');
+    assert.equal((html.match(/data-act=wrunmore/g) || []).length, 4);
     assert.equal((html.match(/data-act=wrundel/g) || []).length, 4);
     assert.match(html, /<button type=button data-act=close autofocus>Close<\/button>/, 'focus on a run would preview it');
 });
@@ -755,7 +758,8 @@ test('visitors see the bar, the runs line and the dialog without editing, and ot
     const html = f.app('wishlistCard')(f.item);
     assert.match(html, /data-from="70" data-pct="20"/);
     assert.match(html, /data-act=wruns data-id="i1" aria-haspopup=dialog>Runs · 1</);
-    assert.doesNotMatch(f.app('runsDialog')(f.item), /data-run=|data-act=wrun(add|less|del)/);
+    assert.doesNotMatch(f.app('runsDialog')(f.item), /data-run|data-act=wrun(add|less|del|more)/);
+    assert.match(f.app('runsDialog')(f.item), /<span class=run-count>×1<\/span>/);
     delete f.item.runs;
     assert.doesNotMatch(f.app('wishlistCard')(f.item), /class=wruns/, 'nothing to show to a visitor');
     f.app('viewing = null');
@@ -855,20 +859,20 @@ test('picking a run highlights its whole range on every bar of the item; picking
     f.item.runs = [{ from: 29, to: 80, count: 3 }, { from: 64, to: 100, count: 1 }];
     f.app('pickWishlistRun')(pickButton('29-80'));
     for (const mark of page.marks)
-        assert.equal(mark.outerHTML, '<span class=run-pick aria-hidden=true><span class=run-mark data-from="29" data-pct="51"></span><b class=run-mark-from data-from="29">29%</b><b class=run-mark-to data-pct="80">80%</b></span>', 'the range starts where the run starts, over the progress from 0%');
-    assert.equal(page.readouts[0].innerHTML, '<b>29% → 80%</b> · ×3');
+        assert.equal(mark.outerHTML, '<span class=run-pick aria-hidden=true><span class="run-mark run-c3" data-from="29" data-pct="51"></span><b class=run-mark-from data-from="29">29%</b><b class=run-mark-to data-pct="80">80%</b></span>', 'the range starts where the run starts, over the progress from 0%');
+    assert.equal(page.readouts[0].innerHTML, '<i class="run-swatch run-c3" aria-hidden=true></i><span class=run-readout-text><b>29% → 80%</b> · ×3</span><button type=button class=xs-txt data-act=wrunmore data-id="i1" data-v="29-80" aria-label="Add one 29% → 80%">+1</button>', 'the picked run can be counted again from the card');
     assert.deepEqual(page.pressed(), ['29-80']);
     const card = f.app('wishlistCard')(f.item);
-    assert.match(card, /<span class=run-pick aria-hidden=true><span class=run-mark data-from="29" data-pct="51">/, 'a redraw keeps the picked run');
+    assert.match(card, /<span class=run-pick aria-hidden=true><span class="run-mark run-c3" data-from="29" data-pct="51">/, 'a redraw keeps the picked run, in its colour');
     assert.match(card, /data-v="29-80" aria-pressed=true/);
-    assert.match(card, /<span class=run-readout data-id="i1"><b>29% → 80%<\/b> · ×3<\/span>/);
+    assert.match(card, /<span class=run-readout data-id="i1"><i class="run-swatch run-c3" aria-hidden=true><\/i><span class=run-readout-text><b>29% → 80%<\/b> · ×3<\/span><button [^>]*data-act=wrunmore[^>]*>\+1<\/button><\/span>/);
 
     f.app('pickWishlistRun')(pickButton('64-100'));
-    assert.match(page.marks[0].outerHTML, /data-from="64" data-pct="36"/);
+    assert.match(page.marks[0].outerHTML, /class="run-mark run-c4" data-from="64" data-pct="36"/);
     assert.deepEqual(page.pressed(), ['64-100']);
     f.app('pickWishlistRun')(pickButton('64-100'));
     assert.equal(page.marks[0].outerHTML, '<span class=run-pick aria-hidden=true></span>');
-    assert.equal(page.readouts[0].innerHTML, 'Pick a run on the bar to see its whole range');
+    assert.equal(page.readouts[0].innerHTML, '<span class=run-readout-text>Pick a run on the bar to see its whole range</span>');
     assert.deepEqual(page.pressed(), []);
 
     f.app('pickWishlistRun')(pickButton('29-80'));
@@ -884,10 +888,11 @@ test('hovering or focusing a run previews its range while the picked run stays p
     const target = { closest: () => pickButton('64-100') };
     for (const [type, from] of [['pointerover', 64], ['pointerout', 29], ['focusin', 64], ['focusout', 29]]) {
         f.app('previewWishlistRun')({ type, target });
-        assert.match(page.marks[1].outerHTML, new RegExp(`class=run-mark data-from="${from}"`), type);
+        assert.match(page.marks[1].outerHTML, new RegExp(`class="run-mark run-c\\d" data-from="${from}"`), type);
+        assert.equal(page.readouts[0].innerHTML.includes('wrunmore'), from == 29, `${type}: only the picked run can be counted from the card`);
         assert.deepEqual(page.pressed(), ['29-80'], `${type} does not change the picked run`);
     }
-    assert.equal(page.readouts[0].innerHTML, '<b>29% → 80%</b> · ×3');
+    assert.equal(page.readouts[0].innerHTML, '<i class="run-swatch run-c3" aria-hidden=true></i><span class=run-readout-text><b>29% → 80%</b> · ×3</span><button type=button class=xs-txt data-act=wrunmore data-id="i1" data-v="29-80" aria-label="Add one 29% → 80%">+1</button>');
     f.app('previewWishlistRun')({ type: 'pointerover', target: { closest: () => null } });
     assert.match(page.marks[1].outerHTML, /data-from="29"/, 'other elements are ignored');
 });
@@ -917,4 +922,101 @@ test('Escape on a run button lets the picked run go before it closes anything', 
     f.app('pickWishlistRun')(pickButton('29-80'));
     assert.deepEqual(escape(), [true, 1, 1]);
     assert.deepEqual(escape(), [false, 0, 0]);
+});
+
+const focusable = () => ({ focused: 0, focus() { this.focused++; } });
+
+test('counting a range once more keeps it one record and stays on the same button, in the dialog or on the card', () => {
+    const f = fixture();
+    f.item.runs = [{ from: 29, to: 80, count: 3 }, { from: 0, to: 70, count: 1 }];
+    const onCard = focusable();
+    f.nodes.set('.wi[data-id="i1"] [data-act=wrunmore][data-v="29-80"]', onCard);
+    f.app('countWishlistRun')({ dataset: { id: 'i1', v: '29-80' } });
+    assert.deepEqual(JSON.parse(JSON.stringify(f.item.runs)), [{ from: 29, to: 80, count: 4 }, { from: 0, to: 70, count: 1 }]);
+    assert.equal(onCard.focused, 1, 'without the dialog the card keeps the focus');
+    const panel = { outerHTML: '' }, inDialog = focusable();
+    f.nodes.set('#md .runs-panel', panel);
+    f.nodes.set('#md [data-act=wrunmore][data-v="0-70"]', inDialog);
+    f.app('countWishlistRun')({ dataset: { id: 'i1', v: '0-70' } });
+    assert.equal(f.item.runs[1].count, 2);
+    assert.equal(f.item.pct, 70, 'counting a run from 0% again raises the progress like recording it');
+    assert.match(panel.outerHTML, /data-v="0-70" value="2"/);
+    assert.equal(inDialog.focused, 1);
+    assert.equal(f.calls.filter(call => call == 'save').length, 2);
+    for (const change of [f2 => { f2.item.runs = []; }, f2 => f2.app("viewing = { username: 'visitor' }"), f2 => { f2.item.status = 'done'; }]) {
+        const other = fixture();
+        other.item.runs = [{ from: 29, to: 80, count: 3 }];
+        change(other);
+        other.app('countWishlistRun')({ dataset: { id: 'i1', v: '29-80' } });
+        assert.ok(!other.item.runs.length || other.item.runs[0].count == 3);
+        assert.deepEqual(other.calls, []);
+    }
+});
+
+const countInput = (value, v = '29-80') => ({ value, dataset: { id: 'i1', v }, message: '', reported: 0, setCustomValidity(message) { this.message = message; }, reportValidity() { this.reported++; return false; } });
+
+test('a typed count replaces the range\'s count and stays on its field; anything else is explained and changes nothing', () => {
+    const f = fixture();
+    f.item.runs = [{ from: 29, to: 80, count: 3 }];
+    const field = focusable();
+    f.nodes.set('#md .runs-panel', { outerHTML: '' });
+    f.nodes.set('#md [data-run-count][data-v="29-80"]', field);
+    const typed = countInput(' 12 ');
+    typed.message = 'An earlier message';
+    f.app('setWishlistRunCount')(typed);
+    assert.deepEqual(JSON.parse(JSON.stringify(f.item.runs)), [{ from: 29, to: 80, count: 12 }], 'the range stays as it was');
+    assert.equal(typed.message, '');
+    assert.equal(field.focused, 1);
+    for (const value of ['0', '-1', '1.5', '', 'x', '1000001', '1e3']) {
+        const input = countInput(value);
+        f.app('setWishlistRunCount')(input);
+        assert.equal(input.message, 'Use a whole number from 1 to 1000000.', value);
+        assert.equal(input.reported, 1);
+    }
+    assert.equal(f.item.runs[0].count, 12);
+    assert.equal(f.calls.filter(call => call == 'save').length, 1);
+    f.app('setWishlistRunCount')(countInput('5', '1-2'));
+    f.app("viewing = { username: 'visitor' }");
+    f.app('setWishlistRunCount')(countInput('5'));
+    assert.equal(f.item.runs[0].count, 12, 'an unknown range or a visitor changes nothing');
+});
+
+test('one less stays on the range\'s count, while deleting a range goes back to the start field', () => {
+    const f = fixture();
+    f.item.runs = [{ from: 29, to: 80, count: 2 }];
+    const count = focusable(), start = focusable();
+    f.nodes.set('#md .runs-panel', { outerHTML: '' });
+    f.nodes.set('#md [data-run-count][data-v="29-80"]', count);
+    f.nodes.set('#md [data-run=from]', start);
+    f.app('takeBackWishlistRun')({ dataset: { id: 'i1', v: '29-80' } }, false);
+    assert.deepEqual([count.focused, start.focused], [1, 0]);
+    f.app('takeBackWishlistRun')({ dataset: { id: 'i1', v: '29-80' } }, true);
+    assert.deepEqual([count.focused, start.focused], [1, 1]);
+});
+
+test('visitors read the picked run without a way to count it', () => {
+    const f = fixture();
+    runPickPage(f);
+    f.item.runs = [{ from: 29, to: 80, count: 3 }];
+    f.app('pickWishlistRun')(pickButton('29-80'));
+    f.app("viewing = { username: 'visitor' }");
+    const card = f.app('wishlistCard')(f.item);
+    assert.match(card, /<b>29% → 80%<\/b> · ×3<\/span><\/span>/);
+    assert.doesNotMatch(card, /wrunmore/);
+});
+
+test('leaving a run button for the +1 on the card leaves the readout, and so the button being pressed, in place', () => {
+    const f = fixture(), page = runPickPage(f);
+    let writes = 0, html = '';
+    Object.defineProperty(page.readouts[0], 'innerHTML', { get: () => html, set(value) { writes++; html = value; } });
+    f.item.runs = [{ from: 29, to: 80, count: 3 }, { from: 64, to: 100, count: 1 }];
+    f.app('pickWishlistRun')(pickButton('29-80'));
+    assert.equal(writes, 1);
+    const target = { closest: () => pickButton('29-80') };
+    f.app('previewWishlistRun')({ type: 'focusout', target });
+    f.app('previewWishlistRun')({ type: 'pointerout', target });
+    assert.equal(writes, 1, 'the same run shown again is not redrawn');
+    f.app('previewWishlistRun')({ type: 'pointerover', target: { closest: () => pickButton('64-100') } });
+    assert.equal(writes, 2);
+    assert.match(html, /64% → 100%/);
 });

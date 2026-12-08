@@ -4,7 +4,7 @@ const TRANSLATIONS = {
     es: {
         runs: 'Runs', runAdd: 'Añadir run', runFrom: 'Desde %', runTo: 'Hasta %', runInBar: 'En la barra', runLess: 'Quitar una vez {range}', runDelete: 'Eliminar {range}',
         runNone: 'Aún no hay runs. Anota desde qué porcentaje empezaste y hasta cuál llegaste.', runErrWhole: 'Usa porcentajes enteros de 0 a 100.', runErrOrder: 'El final tiene que ser mayor que el inicio.',
-        runErrFull: 'Este nivel ya tiene {n} runs distintas.', runAdded: 'Run anotada: {range} ×{n}', runLegendBase: 'Desde 0%', runLegendRuns: 'Runs que amplían el progreso', runLegendGap: 'Sin cubrir', runBarEmpty: 'Sin progreso', runShow: 'Mostrar {range} en la barra, ×{n}', runPickGroup: 'Runs en la barra', runPickHint: 'Elige una run en la barra para ver su tramo completo',
+        runErrFull: 'Este nivel ya tiene {n} runs distintas.', runAdded: 'Run anotada: {range} ×{n}', runLegendBase: 'Desde 0%', runLegendRuns: 'Runs que amplían el progreso', runLegendGap: 'Sin cubrir', runBarEmpty: 'Sin progreso', runShow: 'Mostrar {range} en la barra, ×{n}', runPickGroup: 'Runs en la barra', runPickHint: 'Elige una run en la barra para ver su tramo completo', runMore: 'Sumar una vez {range}', runCount: 'Veces que llegaste {range}', runErrCount: 'Usa un número entero de 1 a {n}.',
         publicLists: 'Listas',
         thumbOpen: 'Ampliar la miniatura de {name}',
         thumbAlt: 'Miniatura de {name}',
@@ -146,7 +146,7 @@ const TRANSLATIONS = {
     en: {
         runs: 'Runs', runAdd: 'Add run', runFrom: 'From %', runTo: 'To %', runInBar: 'In the bar', runLess: 'Remove one {range}', runDelete: 'Delete {range}',
         runNone: 'No runs yet. Record the percentage you started from and the one you reached.', runErrWhole: 'Use whole percentages from 0 to 100.', runErrOrder: 'The end must be higher than the start.',
-        runErrFull: 'This level already has {n} different runs.', runAdded: 'Run recorded: {range} ×{n}', runLegendBase: 'From 0%', runLegendRuns: 'Runs that extend the progress', runLegendGap: 'Not covered', runBarEmpty: 'No progress', runShow: 'Show {range} on the bar, ×{n}', runPickGroup: 'Runs on the bar', runPickHint: 'Pick a run on the bar to see its whole range',
+        runErrFull: 'This level already has {n} different runs.', runAdded: 'Run recorded: {range} ×{n}', runLegendBase: 'From 0%', runLegendRuns: 'Runs that extend the progress', runLegendGap: 'Not covered', runBarEmpty: 'No progress', runShow: 'Show {range} on the bar, ×{n}', runPickGroup: 'Runs on the bar', runPickHint: 'Pick a run on the bar to see its whole range', runMore: 'Add one {range}', runCount: 'Times you reached {range}', runErrCount: 'Use a whole number from 1 to {n}.',
         publicLists: 'Lists',
         thumbOpen: 'Enlarge the thumbnail of {name}',
         thumbAlt: 'Thumbnail of {name}',

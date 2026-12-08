@@ -1,4 +1,4 @@
-/* global document, innerWidth, currentWishlist */
+/* global document, innerWidth, getComputedStyle, currentWishlist */
 
 /**
  * An in-progress wishlist card draws the progress from 0% and the runs that extend it at their places with the gaps left empty, keeps
@@ -20,7 +20,7 @@ export default async function checkWishlistRuns(page) {
         const track = document.querySelector(trackSelector + ' .run-bar'), box = track.getBoundingClientRect(), border = track.clientLeft, inner = box.width - 2 * border;
         return [...document.querySelectorAll(trackSelector + ' ' + partsSelector)].map(node => {
             const part = node.getBoundingClientRect();
-            return [node.className, Math.round((part.left - box.left - border) / inner * 100), Math.round((part.right - box.left - border) / inner * 100)];
+            return [node.classList[0], Math.round((part.left - box.left - border) / inner * 100), Math.round((part.right - box.left - border) / inner * 100)];
         });
     }, [selector, children]);
     const bar = (selector = card) => parts(selector, '.run-bar > i');
@@ -37,6 +37,7 @@ export default async function checkWishlistRuns(page) {
     };
     const near = (actual, expected, label) => check(actual.length == expected.length && actual.every(([kind, left, right], i) =>
         kind == expected[i][0] && Math.abs(left - expected[i][1]) <= 1 && Math.abs(right - expected[i][2]) <= 1), `${label}: ${JSON.stringify(actual)}`);
+    const count = range => page.inputValue(`${dialog} [data-run-count][data-v="${range}"]`);
     const cardHeight = () => page.locator(card).evaluate(node => node.getBoundingClientRect().height);
 
     for (const [width, height] of [[1280, 900], [390, 844]]) {
@@ -55,7 +56,7 @@ export default async function checkWishlistRuns(page) {
         near(await bar(), [['run-base', 0, 43], ['run-segment', 43, 80], ['run-segment', 80, 100]], `${label} example A`);
         near(await bar(dialog), [['run-base', 0, 43], ['run-segment', 43, 80], ['run-segment', 80, 100]], `${label} example A in the dialog`);
         await addRun(29, 80);
-        check((await page.textContent(`${dialog} .run-list`)).includes('×2'), `${label}: a repeated range is not counted`);
+        check(await count('29-80') == '2' && await page.locator(`${dialog} .run-list li`).count() == 2, `${label}: a repeated range is not counted`);
         check(await page.locator(dialog).count() == 1, `${label}: the dialog closes after a change`);
 
         // A contained run stays in the history only; a run from 0% moves the progress from 0%.
@@ -127,15 +128,42 @@ export default async function checkWishlistRuns(page) {
 
         // Taking back one run, then a whole range.
         await page.click(`${dialog} [data-act=wrunless][data-v="29-80"]`);
-        check(!(await page.textContent(`${dialog} .run-list`)).includes('×2'), `${label}: −1 does not remove one run`);
+        check(await count('29-80') == '1', `${label}: − does not remove one run`);
+        check(await page.evaluate(() => document.activeElement.matches('#md [data-run-count][data-v="29-80"]')), `${label}: − loses the focus`);
         await page.click(`${dialog} [data-act=wrundel][data-v="50-60"]`);
         check(await page.locator(`${dialog} .run-list li`).count() == 3, `${label}: a range is not deleted`);
+
+        // A range's count goes up or is typed in place, never as a new record, and a range reached once can only be deleted.
+        await page.click(`${dialog} [data-act=wrunmore][data-v="29-80"]`);
+        check(await count('29-80') == '2' && await page.evaluate(() => document.activeElement.matches('#md [data-act=wrunmore][data-v="29-80"]')), `${label}: + does not count once more`);
+        await page.fill(`${dialog} [data-run-count][data-v="29-80"]`, '7');
+        await page.locator(`${dialog} [data-run-count][data-v="29-80"]`).press('Enter');
+        check(await count('29-80') == '7' && await page.locator(`${dialog} .run-list li`).count() == 3
+            && await page.evaluate(() => JSON.stringify(currentWishlist().items[0].runs.find(run => run.count == 7)) == '{"from":29,"to":80,"count":7}'), `${label}: a typed count is not kept on its range`);
+        await page.fill(`${dialog} [data-run-count][data-v="29-80"]`, '0');
+        await page.locator(`${dialog} [data-run-count][data-v="29-80"]`).press('Enter');
+        check(await page.evaluate(() => currentWishlist().items[0].runs.some(run => run.count == 7)), `${label}: an invalid count changed the run`);
+        check(await page.locator(`${dialog} [data-act=wrunless][data-v="64-100"]`).isDisabled(), `${label}: a range reached once can lose one`);
+
+        // Every run keeps one colour, on the bar and in the list, and runs on the bar never share one.
+        const colours = await page.evaluate(() => {
+            const paint = node => getComputedStyle(node).backgroundColor;
+            return { bar: [...document.querySelectorAll('#md .run-bar > .run-segment')].map(paint),
+                list: Object.fromEntries([...document.querySelectorAll('#md .run-list > li')].map(row => [row.querySelector('.run-range').textContent, paint(row.querySelector('.run-swatch'))])) };
+        });
+        check(colours.bar.length == 2 && colours.bar[0] != colours.bar[1] && colours.bar[0] == colours.list['29% → 80%'] && colours.bar[1] == colours.list['64% → 100%'], `${label}: colours ${JSON.stringify(colours)}`);
 
         const layout = await page.evaluate(selector => ({ sideways: document.documentElement.scrollWidth - innerWidth,
             dialogSideways: document.querySelector('#md dialog').scrollWidth - document.querySelector('#md dialog').clientWidth,
             small: [...document.querySelectorAll(`${selector} .wruns button, ${selector} .run-hit, #md .runs-panel button, #md .runs-panel input`)].filter(node => node.getBoundingClientRect().height < 32).length }), card);
         check(layout.sideways <= 0 && layout.dialogSideways <= 0 && !layout.small, `${label}: layout ${JSON.stringify(layout)}`);
         await closeRuns();
+
+        // The picked run is counted again from the card, which keeps its focus.
+        await page.click(`${card} .run-hit[data-v="29-80"]`);
+        await page.click(`${card} .run-readout [data-act=wrunmore]`);
+        check((await page.textContent(`${card} .run-readout`)).includes('×8') && await page.evaluate(selector => document.activeElement.matches(selector + ' [data-act=wrunmore]'), card), `${label}: +1 on the card does not count the picked run`);
+        await page.click(`${card} .run-hit[data-v="29-80"]`);
 
         // Status changes keep the history; finishing never happens on its own.
         await page.click(`${card} [data-act=wstatus][data-v=todo]`);
@@ -159,7 +187,7 @@ export default async function checkWishlistRuns(page) {
         await page.evaluate("viewing = { username: 'visitor', identity: { display_name: 'Visitor' } }; render()");
         check(await page.locator(`${card} .run-bar .run-segment`).count() > 0 && await page.locator(`${card} .wruns`).count() == 1, `${label}: visitors lose the runs`);
         await openRuns();
-        check(await page.locator(`${dialog} .run-list li`).count() == 4 && await page.locator(`${dialog} [data-run], ${dialog} [data-act=wrunadd], ${dialog} [data-act=wrunless], ${dialog} [data-act=wrundel]`).count() == 0, `${label}: visitors get editing`);
+        check(await page.locator(`${dialog} .run-list li`).count() == 4 && await page.locator(`${dialog} [data-run], ${dialog} [data-run-count], ${dialog} [data-act=wrunadd], ${dialog} [data-act=wrunless], ${dialog} [data-act=wrunmore], ${dialog} [data-act=wrundel]`).count() == 0, `${label}: visitors get editing`);
         await closeRuns();
         await page.evaluate('viewing = null; render()');
     }

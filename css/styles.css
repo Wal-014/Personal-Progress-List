@@ -3271,7 +3271,20 @@ legend:has(> .help-tip) {
   min-width: 2px;
 }
 .run-bar > .run-base, .run-key-base { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--fg) 20%, transparent) 3px 6px), var(--or); }
-.s-prog .wprog .run-bar > .run-segment, .run-bar > .run-segment, .run-key-run { background: var(--color-accent); }
+/* Each run keeps one colour; light themes take deeper tones so every run stands out from the track. Neighbouring slots are far apart in hue. */
+:root { --run-0: #38bdf8; --run-1: #f472b6; --run-2: #4ade80; --run-3: #c084fc; --run-4: #fde047; --run-5: #818cf8; --run-6: #f87171; --run-7: #2dd4bf; }
+[data-theme=porcelain] { --run-0: #0284c7; --run-1: #db2777; --run-2: #16a34a; --run-3: #9333ea; --run-4: #ca8a04; --run-5: #4f46e5; --run-6: #dc2626; --run-7: #0d9488; }
+.run-c0 { --run-color: var(--run-0); }
+.run-c1 { --run-color: var(--run-1); }
+.run-c2 { --run-color: var(--run-2); }
+.run-c3 { --run-color: var(--run-3); }
+.run-c4 { --run-color: var(--run-4); }
+.run-c5 { --run-color: var(--run-5); }
+.run-c6 { --run-color: var(--run-6); }
+.run-c7 { --run-color: var(--run-7); }
+.s-prog .wprog .run-bar > .run-segment, .run-bar > .run-segment { background: var(--run-color); }
+.run-key-run { background: linear-gradient(90deg, var(--run-0) 0 33%, var(--run-1) 33% 66%, var(--run-2) 66%); }
+.run-swatch { flex: none; width: 12px; height: 12px; background: var(--run-color); border: 1px solid #000; border-radius: 3px; }
 /* A dark edge starts every run, so two runs that meet still read as two. */
 .run-bar > .run-segment { box-shadow: inset 2px 0 0 rgba(0, 0, 0, .65); }
 
@@ -3288,7 +3301,7 @@ legend:has(> .help-tip) {
   width: calc(var(--pct) * 1%);
   min-width: 6px;
   height: calc(2 * var(--run-mark-half));
-  background: color-mix(in srgb, var(--fg) 30%, transparent);
+  background: color-mix(in srgb, var(--run-color) 45%, transparent);
   border-inline: 3px solid var(--fg);
   border-radius: 2px;
   box-shadow: 0 0 0 1px #000;
@@ -3353,7 +3366,9 @@ legend:has(> .help-tip) {
 
 .wruns { display: flex; align-items: center; gap: var(--space-8); }
 .wruns > button { flex: none; min-height: 32px; }
-.run-readout { min-width: 0; overflow: hidden; color: var(--color-text-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.run-readout { display: flex; align-items: center; gap: var(--space-8); min-width: 0; color: var(--color-text-muted); font-size: 13px; }
+.run-readout-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-readout > button { flex: none; min-height: 32px; }
 .run-readout b { color: var(--fg); font-variant-numeric: tabular-nums; }
 
 .runs-box { max-width: 36rem; }
@@ -3368,7 +3383,29 @@ legend:has(> .help-tip) {
 .run-field input { width: 7ch; min-height: 36px; text-align: center; }
 .run-add > button { min-height: 36px; }
 .run-list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-.run-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); min-height: 36px; color: var(--fg); font-size: 13px; }
+/* The flag sits under its range, so a row stays one line of controls on a phone. */
+.run-list > li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto auto;
+  grid-template-areas: "swatch range count delete" "swatch flag count delete";
+  align-items: center;
+  gap: 2px var(--space-8);
+  color: var(--fg);
+  font-size: 13px;
+}
+.run-list > li > .run-swatch { grid-area: swatch; }
+.run-list > li > .run-range { grid-area: range; justify-self: start; white-space: nowrap; }
+.run-list > li > .run-flag { grid-area: flag; justify-self: start; margin-inline-start: var(--space-8); white-space: nowrap; }
+.run-list > li > :is(.run-stepper, .run-count) { grid-area: count; }
+.run-list > li > .run-delete { grid-area: delete; }
+/* The narrowest phones give the count its own line under the range. */
+@media (max-width: 360px) {
+  .run-list > li {
+    grid-template-columns: 12px minmax(0, 1fr) auto;
+    grid-template-areas: "swatch range delete" "swatch flag delete" "swatch count delete";
+  }
+  .run-list > li > :is(.run-stepper, .run-count) { justify-self: start; margin-inline-start: var(--space-8); }
+}
 .run-list > li > .run-range {
   min-height: 36px;
   padding: 0 var(--space-8);
@@ -3386,10 +3423,15 @@ legend:has(> .help-tip) {
 .run-list > li > .run-range[aria-pressed=true] { border-color: var(--fg); }
 .run-count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .run-flag { padding: 0 var(--space-8); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); color: var(--color-accent); font-size: 11px; font-weight: 700; }
-.run-actions { display: inline-flex; gap: var(--space-4); margin-inline-start: auto; }
+.run-stepper { display: inline-flex; align-items: center; gap: var(--space-4); }
+.run-stepper > button { min-width: 36px; min-height: 36px; padding: 0; font-variant-numeric: tabular-nums; }
+.run-stepper > input { width: 7ch; min-height: 36px; text-align: center; }
+@media (max-width: 480px) {
+  .run-stepper > input { width: 5.5ch; }
+}
 
 @media (pointer: coarse) {
-  .xs-txt, .wpct input, .wseg button, .wruns > button, .run-field input, .run-add > button, .run-actions button, .run-list .run-range {
+  .xs-txt, .wpct input, .wseg button, .wruns > button, .run-field input, .run-add > button, .run-list button, .run-stepper > input, .run-readout > button {
     min-height: 44px;
   }
 

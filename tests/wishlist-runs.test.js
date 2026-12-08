@@ -110,3 +110,39 @@ test('loading keeps valid runs, merges repeated ranges and drops anything else w
         assert.deepEqual(clean([run]), [], JSON.stringify(run));
     assert.equal(clean(Array.from({ length: 250 }, (_, i) => ({ from: i % 50, to: 50 + Math.floor(i / 50), count: 1 }))).length, 200);
 });
+
+test('a count can be set on a recorded range only, to a whole number in bounds, without touching the range or the progress', () => {
+    const item = { pct: 10, runs: runs([0, 40, 2], [29, 80, 3]) };
+    assert.equal(app('setRunCount')(item, 29, 80, 7), true);
+    assert.equal(app('setRunCount')(item, 0, 40, app('RUN_COUNT_MAX')), true);
+    assert.deepEqual(plain(item), { pct: 10, runs: runs([0, 40, app('RUN_COUNT_MAX')], [29, 80, 7]) }, 'a count from 0% leaves the progress alone');
+    for (const [from, to, count] of [[29, 81, 4], [29, 80, 0], [29, 80, -1], [29, 80, 1.5], [29, 80, app('RUN_COUNT_MAX') + 1], [29, 80, NaN], [29, 80, '5']])
+        assert.equal(app('setRunCount')(item, from, to, count), false, `${from}-${to} ×${count}`);
+    assert.deepEqual(plain(item.runs), runs([0, 40, app('RUN_COUNT_MAX')], [29, 80, 7]));
+    assert.equal(app('setRunCount')({}, 29, 80, 2), false, 'an item without runs has nothing to count');
+});
+
+const slotsOf = list => {
+    const slots = app('runColorSlots')(list);
+    return list.map(run => slots.get(run));
+};
+
+test('each run keeps a colour slot of its own: up to eight runs never share one, and recording another never recolours the rest', () => {
+    const list = runs([29, 80], [64, 100], [50, 60], [12, 35], [0, 20], [30, 40], [1, 2], [3, 4]);
+    const slots = slotsOf(list);
+    assert.equal(new Set(slots).size, 8);
+    assert.ok(slots.every(slot => Number.isInteger(slot) && slot >= 0 && slot < app('RUN_COLORS')));
+    for (let count = 1; count < list.length; count++)
+        assert.deepEqual(slotsOf(list.slice(0, count)), slots.slice(0, count), `${count} runs`);
+    assert.equal(slotsOf(runs([29, 80]))[0], 3, 'a run starts from the slot its range picks');
+    assert.deepEqual(slotsOf(runs([29, 80], [1, 100], [9, 100])), [3, 4, 5], 'ranges that pick a taken slot move on to the next free one');
+    assert.deepEqual(plain(slotsOf(runs([29, 80]))), plain(slotsOf(runs([29, 80]))), 'the same range always gets the same colour');
+});
+
+test('past eight runs colours repeat but stay valid, and no runs need no colours', () => {
+    const many = runs(...Array.from({ length: 12 }, (_, i) => [i, 50 + i]));
+    const slots = slotsOf(many);
+    assert.equal(new Set(slots.slice(0, 8)).size, 8);
+    assert.ok(slots.every(slot => slot >= 0 && slot < 8));
+    assert.equal(app('runColorSlots')(undefined).size, 0);
+});
