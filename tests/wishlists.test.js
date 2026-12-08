@@ -979,6 +979,11 @@ test('a typed count replaces the range\'s count and stays on its field; anything
     f.app("viewing = { username: 'visitor' }");
     f.app('setWishlistRunCount')(countInput('5'));
     assert.equal(f.item.runs[0].count, 12, 'an unknown range or a visitor changes nothing');
+    f.app('viewing = null');
+    const changed = countInput('9');
+    changed.dataset.runCount = '';
+    f.context.document.body.onchange({ target: changed });
+    assert.equal(f.item.runs[0].count, 9, 'a changed count field is what sets the count');
 });
 
 test('one less stays on the range\'s count, while deleting a range goes back to the start field', () => {
