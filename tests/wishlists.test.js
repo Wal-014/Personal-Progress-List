@@ -896,6 +896,8 @@ test('a pick that no longer matches a run, or an item no longer in progress, hig
     const f = fixture(), page = runPickPage(f);
     f.item.runs = [{ from: 29, to: 80, count: 3 }];
     f.app('pickWishlistRun')(pickButton('29-80'));
+    const other = { ...f.item, id: 'i2', runs: [{ from: 29, to: 80, count: 1 }] };
+    assert.match(f.app('wishlistCard')(other), /<span class=run-pick aria-hidden=true><\/span>.*data-v="29-80" aria-pressed=false/, 'the same range on another card is not the picked run');
     f.item.runs = [];
     assert.match(f.app('wishlistCard')(f.item), /<span class=run-pick aria-hidden=true><\/span>/);
     f.item.status = 'done';
