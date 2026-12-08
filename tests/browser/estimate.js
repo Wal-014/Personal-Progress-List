@@ -17,8 +17,8 @@ export default async function checkEstimate(page) {
     const names = () => page.$$eval('.estimate-reference .nm', nodes => nodes.map(node => node.textContent));
     const status = () => page.textContent('#estimate-status');
     const path = async choice => {
-        if (await page.locator('[data-act=estimate-cancel]').count())
-            await page.click('[data-act=estimate-cancel]');
+        if (await page.locator('[data-act=estimate-back]').count())
+            await page.click('[data-act=estimate-back]');
         await page.click(`[data-act=estimate-path][data-v=${choice}]`);
     };
     const own = async (query, id, kind = 'classic') => {
@@ -41,7 +41,7 @@ export default async function checkEstimate(page) {
             // The two paths come first; Cancel goes back to them.
             check(await page.locator('.estimate-choice').count() == 2 && await page.locator('#gdq, #est-own-q').count() == 0, `${label}: the paths are not offered first`);
             await path('scratch');
-            await page.click('[data-act=estimate-cancel]');
+            await page.click('[data-act=estimate-back]');
             check(await page.locator('.estimate-choice').count() == 2 && await page.evaluate(() => document.activeElement.matches('.estimate-choice')), `${label}: Cancel does not return to the paths`);
 
             // Ranked level of the profile, found by name.
