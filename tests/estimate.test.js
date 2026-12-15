@@ -261,7 +261,7 @@ test('the estimator forms never submit, and the screen says the result is a pers
         assert.ok(prevented);
     }
     assert.match(f.app('compareScreen()'), /not an official Geometry Dash difficulty/);
-    assert.match(f.app('compareScreen()'), /<div class=compare-views><div class=gdseg role=group aria-label="Compare"><button [^>]*data-v="lists" aria-pressed=false>Compare<\/button><button [^>]*data-v="estimate" aria-pressed=true>Estimate<\/button>/);
+    assert.match(f.app('compareScreen()'), /<div class=compare-views><div class=view-switch role=group aria-label="Compare"><button type=button data-act=compare-view data-v=lists aria-pressed=false>Compare<\/button><button type=button data-act=compare-view data-v=estimate aria-pressed=true>Estimate<\/button><\/div><\/div>/);
     f.app("ui.estimate.path = 'scratch'");
     assert.match(f.app('compareScreen()'), /<small id=gdh class=by>Type any part of the level name, or its ID\.<\/small>/);
     assert.match(f.app('levelSearchBox()'), /<small id=gdh class=by>[^<]*Picking a result fills in the level details/);
@@ -281,6 +281,16 @@ test('switching the view redraws the screen once and forgets the target slot', (
     f.app('setCompareView("lists")');
     assert.equal(renders, 1);
     assert.equal(f.app('ui.comparison.target'), null);
+});
+
+test('only a switch between Compare and Estimate on the Compare screen plays the view transition', () => {
+    const f = screen();
+    const changed = () => f.app('captureView().changedView');
+    f.app("ui.renderedTab = 'compare'; ui.renderedCompareView = 'lists'");
+    assert.equal(changed(), true);
+    assert.equal(changed(), false, 'a redraw of the same view');
+    f.app("ui.renderedTab = 'home'; ui.compareView = 'lists'");
+    assert.equal(changed(), false, 'arriving from another screen');
 });
 
 test('typing a figure updates the results and the place at once', () => {

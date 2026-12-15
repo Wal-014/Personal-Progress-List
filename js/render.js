@@ -29,12 +29,13 @@ function captureView() {
     const detailScrollTop = oldPanel && oldPanel.dataset.level === String(ui.sel) && !oldPanel.querySelector('#fm') && !ui.edit ? scrollerOf(oldPanel).scrollTop : 0;
     const contentSelector = ui.tab == 'wish' && ui.wl ? '.legacy-surface > .wl' : ui.tab == 'compare' && ui.compareView == 'lists' ? '.compare-list' : ui.tab == 'home' ? '.shell-main' : '.legacy-surface';
     const sameScreen = { stats: true, home: true, compare: ui.renderedCompareView == ui.compareView, wish: ui.renderedWishlist == ui.wl }[ui.tab];
+    const changedView = ui.tab == 'compare' && ui.renderedTab == 'compare' && ui.renderedCompareView != ui.compareView;
     const contentScroll = ui.renderedTab == ui.tab && sameScreen ? scrollerOf(qs(contentSelector))?.scrollTop : 0;
     ui.renderedWishlist = ui.wl;
     ui.renderedCompareView = ui.compareView;
     const changedMode = isLevelList && ['classic', 'platform'].includes(ui.renderedTab) && ui.renderedTab != ui.tab;
     ui.renderedTab = ui.tab;
-    return { focused, listScrollTop, detailScrollTop, contentSelector, contentScroll, changedMode };
+    return { focused, listScrollTop, detailScrollTop, contentSelector, contentScroll, changedMode, changedView };
 }
 
 function currentScreen() {
@@ -65,6 +66,8 @@ function render() {
     qs('#app').innerHTML = sharedShell(screen);
     if (view.changedMode)
         qs('.list-surface')?.classList.add('mode-enter');
+    if (view.changedView)
+        qs('.compare-screen')?.classList.add('view-enter');
     syncDrawer();
     syncDocumentAttributes();
     if (viewing?.identity?.bio) {
