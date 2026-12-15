@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -1.5 51 51">
-  <!-- The app mark with thicker lines and no face: at 16px thinner lines and the eyes blur into a grey smudge on light tabs -->
+  <!-- The app mark with thicker lines: at 16px thinner lines blur into a grey smudge on light tabs -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <g stroke="#000" stroke-width="9">
       <polyline points="3,45 14,37 22,41 44,20" />
