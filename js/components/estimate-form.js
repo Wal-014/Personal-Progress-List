@@ -26,6 +26,7 @@ function openFormEstimate(form) {
         closeFormEstimate();
     });
     dialog.showModal();
+    revealEstimateChoice();
 }
 
 /** Puts the Compare screen's estimate back and returns to the form, focused on the button that opened the dialog unless told otherwise. */

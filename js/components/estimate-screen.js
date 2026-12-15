@@ -39,7 +39,7 @@ function estimateResult() {
     const references = estimateReferences(profile.levels, level.kind, level.id, values);
     if (references.length < ESTIMATE_MIN_REFERENCES)
         return { status: 'tooFew', level, metrics, count: references.length };
-    return { status: references.length < ESTIMATE_GOOD_REFERENCES ? 'low' : 'ready', level, metrics, count: references.length, groups: estimateGroups(references, values) };
+    return { status: references.length < ESTIMATE_GOOD_REFERENCES ? 'low' : 'ready', level, metrics, count: references.length, closest: references.slice(0, ESTIMATE_CLOSEST) };
 }
 
 const ESTIMATE_STATUS = { noMetrics: 'estNeedMetrics', invalid: 'estInvalid', tooFew: 'estTooFew', low: 'estLow', ready: 'estReady' };
@@ -59,27 +59,7 @@ function estimateMetricFacts({ attempts, seconds }) {
     return fact('attT', attempts == null ? '—' : attempts.toLocaleString(ui.lang)) + fact('tT', seconds == null ? '—' : formatDuration(seconds));
 }
 
-/** A ranked reference also offers its place for the level being estimated. */
-function estimateReference(reference, ranks) {
-    const rank = ranks.get(reference.level.id);
-    const use = rank && canEdit() ? `<button type=button class=xs-txt data-act=estimate-use data-v=${rank}>${t('estUse').replace('{n}', rank)}</button>` : '';
-    return `<li class=estimate-reference><span class=estimate-rank>${estimateRank(reference.level.id, ranks)}</span><span class=nm title="${escapeHtml(reference.level.name)}">${escapeHtml(reference.level.name)}</span><dl>${estimateMetricFacts(reference)}</dl>${use}</li>`;
-}
-
-/** Moves through the references with lower or higher metrics, one group at a time. */
-function estimateExplorer(groups) {
-    const { page } = ui.estimate;
-    const step = (target, label) => `<button type=button class=xs-txt data-act=estimate-page data-v=${target}${estimatePage(groups, target).length ? '' : ' disabled'}>${t(label)}</button>`;
-    return `<div class=estimate-explorer role=group aria-label="${t('estExplore')}">${step(page - 1, 'estShowLower')}<button type=button class=xs-txt data-act=estimate-page data-v=0${page ? '' : ' disabled'}>${t('estShowClosest')}</button>${step(page + 1, 'estShowHigher')}</div>`;
-}
-
-function estimateResults(result = estimateResult()) {
-    if (!result.groups)
-        return '';
-    const { page } = ui.estimate, ranks = personalRanks(result.level.kind);
-    const title = t(page > 0 ? 'estHigher' : page < 0 ? 'estLower' : 'estClosest');
-    return `<h3>${title}</h3><ol class=estimate-references>${estimatePage(result.groups, page).map(reference => estimateReference(reference, ranks)).join('')}</ol>${estimateExplorer(result.groups)}`;
-}
+const estimateResults = (result = estimateResult()) => result.closest ? estimateRanking(result) : '';
 
 /** Inputs for the metrics the level does not have recorded. They are used for the estimate only and never saved. */
 function estimateInputs(level) {
@@ -137,8 +117,11 @@ function redrawEstimatePart(selector, draw) {
         renderStatsWell(selector, draw);
 }
 
-/** Redraws the target and its results, keeping the search box as it is. */
-const renderEstimate = () => redrawEstimatePart('.estimate-body', estimateBody);
+/** Redraws the target and its results, keeping the search box as it is, with the chosen position in view. */
+function renderEstimate() {
+    redrawEstimatePart('.estimate-body', estimateBody);
+    revealEstimateChoice();
+}
 
 /** Redraws only the results, so the metric being typed keeps its focus and its caret. */
 function renderEstimateResults() {
@@ -146,6 +129,7 @@ function renderEstimateResults() {
     estimateNode('#estimate-status').textContent = estimateStatusText(result);
     estimateNode('#estimate-results').innerHTML = estimateResults(result);
     estimateNode('#estimate-placing').innerHTML = estimatePlace(result);
+    revealEstimateChoice();
 }
 
 /** Saved levels of the list being searched whose name or ID match the text, ranked or not. */
@@ -202,21 +186,11 @@ function clearEstimate() {
     qs(ui.estimate.path == 'own' ? '#est-own-q' : '#gdq')?.focus({ preventScroll: true });
 }
 
-/** New figures start again from the closest references. */
 function setEstimateMetrics(form) {
     const { attempts } = form.elements;
     if (attempts)
         ui.estimate.attempts = attempts.validity?.badInput ? 'invalid' : attempts.value;
     if (form.elements.tT_h)
         ui.estimate.seconds = readDuration(form, 'tT');
-    ui.estimate.page = 0;
     renderEstimateResults();
-}
-
-function setEstimatePage(page) {
-    ui.estimate.page = page;
-    redrawEstimatePart('#estimate-results', estimateResults);
-    // The button that was used may be the one that ran out of references.
-    if (document.activeElement == document.body)
-        estimateNode('.estimate-explorer button:not(:disabled)')?.focus({ preventScroll: true });
 }

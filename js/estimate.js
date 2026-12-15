@@ -12,8 +12,8 @@ const ESTIMATE_MIN_REFERENCES = 3;
 /** Fewer references than this only support a low-confidence one. */
 const ESTIMATE_GOOD_REFERENCES = 8;
 
-/** References shown at once. */
-const ESTIMATE_PAGE = 5;
+/** The most similar references: the suggestion and the shortcuts into the ranking come from them. */
+const ESTIMATE_CLOSEST = 5;
 
 const METRICS = ['attempts', 'seconds'];
 
@@ -26,9 +26,6 @@ const usedMetrics = target => METRICS.filter(metric => isMetric(target[metric]))
 
 const metricDistance = (a, b, metrics = METRICS) => Math.hypot(...metrics.map(metric => Math.log1p(a[metric]) - Math.log1p(b[metric])));
 
-/** How demanding the metrics are together; it only tells higher references from lower ones. */
-const metricSize = (values, metrics = METRICS) => metrics.reduce((size, metric) => size + Math.log1p(values[metric]), 0);
-
 /** Levels of the mode with the target's metrics recorded, without the level being estimated, closest to the target first. */
 function estimateReferences(levels, kind, targetId, target) {
     const metrics = usedMetrics(target);
@@ -39,26 +36,29 @@ function estimateReferences(levels, kind, targetId, target) {
         .sort((a, b) => a.distance - b.distance || a.level.name.localeCompare(b.level.name));
 }
 
-/** The closest references and, apart from them, the rest with higher and with lower metrics, each group closest first. */
-function estimateGroups(references, target) {
-    const metrics = usedMetrics(target), size = metricSize(target, metrics), rest = references.slice(ESTIMATE_PAGE);
-    return {
-        closest: references.slice(0, ESTIMATE_PAGE),
-        higher: rest.filter(reference => metricSize(reference, metrics) >= size),
-        lower: rest.filter(reference => metricSize(reference, metrics) < size)
-    };
-}
-
 /** The ranks of the closest references: the span they cover and the one of the most similar level, or null when none is ranked. */
 function suggestedPosition(closest, ranks) {
     const found = closest.map(({ level }) => ranks.get(level.id)).filter(Boolean);
     return found.length ? { position: found[0], from: Math.min(...found), to: Math.max(...found) } : null;
 }
 
-/** Page 0 holds the closest references, positive pages go through the higher ones and negative pages through the lower ones. */
-function estimatePage(groups, page) {
-    if (!page)
-        return groups.closest;
-    const start = (Math.abs(page) - 1) * ESTIMATE_PAGE;
-    return (page > 0 ? groups.higher : groups.lower).slice(start, start + ESTIMATE_PAGE);
+/** Jump points to the closest ranked references in rank order. References on consecutive ranks sit together in the list, so they share one. */
+function estimateShortcuts(closest, ranks) {
+    const ranked = closest.filter(({ level }) => ranks.has(level.id)).map(({ level }) => ({ rank: ranks.get(level.id), level })).sort((a, b) => a.rank - b.rank);
+    return ranked.reduce((shortcuts, { rank, level }) => {
+        const last = shortcuts.at(-1);
+        if (last?.to == rank - 1) {
+            last.to = rank;
+            last.levels.push(level);
+        }
+        else
+            shortcuts.push({ from: rank, to: rank, levels: [level] });
+        return shortcuts;
+    }, []);
+}
+
+/** The ranked levels that a level placed at the position ends up between, once it has left its own place. */
+function placementNeighbours(ids, targetId, position) {
+    const others = ids.filter(id => id !== targetId);
+    return { above: others[position - 2] ?? null, below: others[position - 1] ?? null };
 }

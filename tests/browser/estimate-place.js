@@ -53,16 +53,18 @@ export default async function checkEstimatePlace(page) {
             await page.setViewportSize({ width, height });
             await page.evaluate(`ui.theme = '${theme}'; ui.lang = '${lang}'`);
 
-            // Unplaced: the position comes from a reference and stays while exploring.
+            // Unplaced: a similar card gives its position, which stays while the shortcuts are used.
             await seed();
             await pick('classic level 37', 'c37');
-            const use = page.locator('[data-act=estimate-use]').first();
-            check(await use.count() == 1, `${label}: ranked references do not offer their place`);
+            const use = page.locator('.estimate-ranking .estimate-card.is-similar').first();
+            check(await use.count() == 1, `${label}: the ranking does not mark the similar levels`);
             const rank = await use.getAttribute('data-v');
-            await use.press('Enter');
-            check((await page.inputValue('#est-position')) == rank && await page.evaluate(() => document.activeElement.id == 'est-position'), `${label}: a reference does not give its place`);
-            await page.evaluate("document.querySelector('[data-act=estimate-page][data-v=\"-1\"]').click()");
-            check((await page.inputValue('#est-position')) == rank, `${label}: exploring changes the position`);
+            await use.focus();
+            await page.keyboard.press('Enter');
+            check((await page.inputValue('#est-position')) == rank && await use.getAttribute('aria-pressed') == 'true' && await page.evaluate(() => document.activeElement.matches('.estimate-card')),
+                `${label}: a card does not give its place`);
+            await page.locator('[data-act=estimate-jump]').first().click();
+            check((await page.inputValue('#est-position')) == rank, `${label}: a shortcut changes the position`);
             const limits = await page.evaluate(() => [document.querySelector('#est-position').min, document.querySelector('#est-position').max]);
             check(limits.join() == '1,36', `${label}: limits ${limits}`);
             for (const bad of ['0', '37', '', '1.5']) {
@@ -128,15 +130,15 @@ export default async function checkEstimatePlace(page) {
             await page.locator('.estimate-place').scrollIntoViewIfNeeded();
             const layout = await page.evaluate(() => ({
                 sideways: document.documentElement.scrollWidth - innerWidth, inner: document.querySelector('.estimate').scrollWidth - document.querySelector('.estimate').clientWidth,
-                small: [...document.querySelectorAll('.estimate-place button, .estimate-place input, .estimate-reference > button')].filter(node => node.getBoundingClientRect().height < 44).length,
-                overlap: [...document.querySelectorAll('.estimate-reference')].filter(row => [...row.children].some((a, i) => [...row.children].slice(i + 1).some(b => {
+                small: [...document.querySelectorAll('.estimate-place button, .estimate-place input, .estimate-card, [data-act=estimate-jump]')].filter(node => node.getBoundingClientRect().height < 44).length,
+                overlap: [...document.querySelectorAll('.estimate-card')].filter(row => [...row.children].some((a, i) => [...row.children].slice(i + 1).some(b => {
                     const x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
                     return x.right > y.left + 1 && y.right > x.left + 1 && x.bottom > y.top + 1 && y.bottom > x.top + 1;
                 }))).length, display: getComputedStyle(document.querySelector('.estimate-place')).display
             }));
             check(layout.sideways <= 0 && layout.inner <= 0 && !layout.small && !layout.overlap && layout.display == 'grid', `${label}: layout ${JSON.stringify(layout)}`);
             await page.evaluate("viewing = { username: 'someone', identity: { display_name: 'Someone' } }; render()");
-            check(await page.locator('.estimate-reference').count() == 5 && await page.locator('#estimate-place, [data-act=estimate-use]').count() == 0, `${label}: a read-only profile can place levels`);
+            check(await page.locator('.estimate-card').count() == 35 && await page.locator('#estimate-place, [data-act=estimate-use]').count() == 0, `${label}: a read-only profile can place levels`);
             await page.evaluate('viewing = null; render()');
         }
     }

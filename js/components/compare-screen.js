@@ -69,4 +69,6 @@ function setCompareView(view) {
     ui.compareView = view;
     ui.comparison.target = null;
     render();
+    if (view == 'estimate')
+        revealEstimateChoice();
 }
