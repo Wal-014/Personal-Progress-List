@@ -336,6 +336,8 @@ const ACTIONS = {
         });
     },
     wstatus: (a, id) => setWishlistStatus(id, a.dataset.v),
+    wruns: a => openRunsDialog(a),
+    wrunpick: a => pickWishlistRun(a),
     wrunadd: a => addWishlistRun(a),
     wrunless: a => takeBackWishlistRun(a, false),
     wrundel: a => takeBackWishlistRun(a, true),
@@ -776,10 +778,11 @@ document.addEventListener('toggle', e => {
         optionsPanel.querySelector('label:not([hidden]) input')?.focus({ preventScroll: true });
 }, true);
 document.addEventListener('focusout', e => durationBlur(e));
-document.addEventListener('toggle', e => e.target.matches?.('.wruns') && rememberRunHistory(e.target), true);
 document.addEventListener('toggle', openedHelp, true);
 document.addEventListener('pointerover', hoverHelp);
 document.addEventListener('pointerout', hoverHelp);
+for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout'])
+    document.addEventListener(type, e => previewWishlistRun(e));
 document.addEventListener('click', pinHelp, true);
 document.addEventListener('scroll', closeHelpOnScroll, { capture: true, passive: true });
 document.addEventListener('focusin', e => {
@@ -821,6 +824,11 @@ function escapeKeydown(e) {
     // An open explanation closes by itself and must not take the panel with it.
     if (e.key != 'Escape' || qs('.help-pop:popover-open'))
         return false;
+    if (e.target.matches?.('[data-act=wrunpick]') && dismissRunPick()) {
+        e.preventDefault();
+        e.stopPropagation();
+        return true;
+    }
     const dropdown = e.target.closest('.ms[open], .settings-picker[open]');
     if (dropdown) {
         e.preventDefault();
