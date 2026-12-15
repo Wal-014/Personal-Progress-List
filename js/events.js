@@ -339,6 +339,7 @@ const ACTIONS = {
     wruns: a => openRunsDialog(a),
     wrunpick: a => pickWishlistRun(a),
     wrunadd: a => addWishlistRun(a),
+    wrunmore: a => countWishlistRun(a),
     wrunless: a => takeBackWishlistRun(a, false),
     wrundel: a => takeBackWishlistRun(a, true),
     wask: (a, id) => askTransfer(currentWishlist().items.find(i => i.id == id), false),
@@ -702,6 +703,8 @@ document.body.onchange = e => {
         return setLevelFilter(input);
     if (ds.wp != null)
         return setWishlistPercent(input);
+    if (ds.runCount != null)
+        return setWishlistRunCount(input);
     if (ds.tc != null)
         return setTagColor(input);
     if (ds.tn != null)

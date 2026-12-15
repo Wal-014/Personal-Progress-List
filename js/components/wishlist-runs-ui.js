@@ -23,15 +23,21 @@ function runBarLabel(segments) {
     return parts.length ? parts.join(', ') : t('runBarEmpty');
 }
 
-/** The progress from 0% and the part each run adds, at their places; what nothing covers stays as empty track. */
-function runBar(segments) {
-    const drawn = segments.map(({ from, to, run }) => `<i class=${run ? 'run-segment' : 'run-base'} data-from="${from}" data-pct="${to - from}"></i>`).join('');
+/** Each run's colour class, kept for its range wherever the run is drawn. */
+const runColors = item => {
+    const slots = runColorSlots(item.runs);
+    return run => 'run-c' + slots.get(run);
+};
+
+/** The progress from 0% and the part each run adds, in the run's colour, at their places; what nothing covers stays as empty track. */
+function runBar(segments, colorOf) {
+    const drawn = segments.map(({ from, to, run }) => `<i class=${run ? `"run-segment ${colorOf(run)}"` : 'run-base'} data-from="${from}" data-pct="${to - from}"></i>`).join('');
     return `<div class="pb run-bar" role=img aria-label="${escapeHtml(runBarLabel(segments))}">${drawn}</div>`;
 }
 
-/** A run's whole range over the bar, across whatever other runs already cover, with its start and end written at its edges. */
-function runMark(run) {
-    const marks = run ? `<span class=run-mark data-from="${run.from}" data-pct="${run.to - run.from}"></span><b class=run-mark-from data-from="${run.from}">${run.from}%</b><b class=run-mark-to data-pct="${run.to}">${run.to}%</b>` : '';
+/** A run's whole range over the bar in its colour, across whatever other runs already cover, with its start and end written at its edges. */
+function runMark(item, run) {
+    const marks = run ? `<span class="run-mark ${runColors(item)(run)}" data-from="${run.from}" data-pct="${run.to - run.from}"></span><b class=run-mark-from data-from="${run.from}">${run.from}%</b><b class=run-mark-to data-pct="${run.to}">${run.to}%</b>` : '';
     return `<span class=run-pick aria-hidden=true>${marks}</span>`;
 }
 
@@ -45,11 +51,20 @@ function runHits(item, segments) {
 
 function runTrack(item) {
     const segments = coverageSegments(item.pct ?? 0, item.runs);
-    return `<div class=run-track data-id="${escapeHtml(item.id)}">${runBar(segments)}${runMark(pickedRunOf(item))}${runHits(item, segments)}</div>`;
+    return `<div class=run-track data-id="${escapeHtml(item.id)}">${runBar(segments, runColors(item))}${runMark(item, pickedRunOf(item))}${runHits(item, segments)}</div>`;
 }
 
-/** The highlighted run in words, or how to highlight one. */
-const runReadoutText = (item, run) => run ? `<b>${runRange(run)}</b> · ×${run.count}` : (item.runs || []).length ? t('runPickHint') : '';
+const runMoreButton = (item, run, text) => `<button type=button class=xs-txt data-act=wrunmore data-id="${escapeHtml(item.id)}" data-v="${runKey(run)}" aria-label="${escapeHtml(t('runMore').replace('{range}', runRange(run)))}">${text}</button>`;
+
+const runSwatch = (item, run) => `<i class="run-swatch ${runColors(item)(run)}" aria-hidden=true></i>`;
+
+/** The highlighted run in words, with a way to count the picked one again, or how to highlight one. */
+function runReadoutText(item, run) {
+    if (!run)
+        return (item.runs || []).length ? `<span class=run-readout-text>${t('runPickHint')}</span>` : '';
+    const more = canEdit() && run === pickedRunOf(item) ? runMoreButton(item, run, '+1') : '';
+    return `${runSwatch(item, run)}<span class=run-readout-text><b>${runRange(run)}</b> · ×${run.count}</span>${more}`;
+}
 
 const runReadout = item => `<span class=run-readout data-id="${escapeHtml(item.id)}">${runReadoutText(item, pickedRunOf(item))}</span>`;
 
@@ -61,10 +76,20 @@ function runStrip(item) {
     return `<div class=wruns><button type=button class=xs-txt data-act=wruns data-id="${escapeHtml(item.id)}" aria-haspopup=dialog>${t('runs')} · ${count}</button>${runReadout(item)}</div>`;
 }
 
-function runRow(item, run, shown) {
+/** The times a range was reached: typed, or one less or more at a time; the range itself stays as it is. Visitors only read it. */
+function runCount(item, run) {
+    if (!canEdit())
+        return `<span class=run-count>×${run.count}</span>`;
     const range = runRange(run), id = escapeHtml(item.id), key = runKey(run);
-    const actions = canEdit() ? `<span class=run-actions>${run.count > 1 ? `<button type=button class=xs-txt data-act=wrunless data-id="${id}" data-v="${key}" aria-label="${escapeHtml(t('runLess').replace('{range}', range))}">−1</button>` : ''}<button type=button class="xs dg" data-act=wrundel data-id="${id}" data-v="${key}" aria-label="${escapeHtml(t('runDelete').replace('{range}', range))}">${ICONS.listClear}</button></span>` : '';
-    return `<li${shown ? ' class=run-shown' : ''}><button type=button class=run-range ${runPickAttributes(item, run)}>${range}</button><span class=run-count>×${run.count}</span>${shown ? `<span class=run-flag>${t('runInBar')}</span>` : ''}${actions}</li>`;
+    const less = `<button type=button class=xs-txt data-act=wrunless data-id="${id}" data-v="${key}" aria-label="${escapeHtml(t('runLess').replace('{range}', range))}"${run.count > 1 ? '' : ' disabled'}>−</button>`;
+    const typed = `<input type=number min=1 max=${RUN_COUNT_MAX} step=1 inputmode=numeric data-run-count data-id="${id}" data-v="${key}" value="${run.count}" aria-label="${escapeHtml(t('runCount').replace('{range}', range))}">`;
+    return `<span class=run-stepper>${less}${typed}${runMoreButton(item, run, '+')}</span>`;
+}
+
+function runRow(item, run, shown) {
+    const id = escapeHtml(item.id), key = runKey(run);
+    const remove = canEdit() ? `<button type=button class="xs dg run-delete" data-act=wrundel data-id="${id}" data-v="${key}" aria-label="${escapeHtml(t('runDelete').replace('{range}', runRange(run)))}">${ICONS.listClear}</button>` : '';
+    return `<li${shown ? ' class=run-shown' : ''}>${runSwatch(item, run)}<button type=button class=run-range ${runPickAttributes(item, run)}>${runRange(run)}</button>${runCount(item, run)}${shown ? `<span class=run-flag>${t('runInBar')}</span>` : ''}${remove}</li>`;
 }
 
 /** Start and end of a new run, typed as whole percentages. */
@@ -104,14 +129,23 @@ function openRunsDialog(button) {
         openModal(runsDialog(item));
 }
 
+/** What each readout shows. Pressing its +1 takes the focus off a run's button; redrawing the same text then would replace the button mid-click. */
+const shownReadouts = new WeakMap();
+
 /** Draws a run's range on every bar of the item, the card's and the dialog's, while the buttons keep saying which run is picked. */
 function showRunPick(id, shown) {
     const item = runItem(id);
     if (!item)
         return;
     const picked = pickedRunOf(item), run = shown || picked, ofItem = `[data-id="${CSS.escape(id)}"]`;
-    document.querySelectorAll(`.run-track${ofItem} > .run-pick`).forEach(node => { node.outerHTML = runMark(run); });
-    document.querySelectorAll(`.run-readout${ofItem}`).forEach(node => { node.innerHTML = runReadoutText(item, run); });
+    document.querySelectorAll(`.run-track${ofItem} > .run-pick`).forEach(node => { node.outerHTML = runMark(item, run); });
+    const readout = runReadoutText(item, run);
+    document.querySelectorAll(`.run-readout${ofItem}`).forEach(node => {
+        if (shownReadouts.get(node) !== readout) {
+            node.innerHTML = readout;
+            shownReadouts.set(node, readout);
+        }
+    });
     document.querySelectorAll(`[data-act=wrunpick]${ofItem}`).forEach(node => node.setAttribute('aria-pressed', String(!!picked && node.dataset.v == runKey(picked))));
 }
 
@@ -149,15 +183,17 @@ function runRangeError(fromText, toText) {
     return +fromText < +toText ? '' : t('runErrOrder');
 }
 
-/** Redraws the wishlist and the open runs dialog, back at its start field, so several runs can be typed in a row. */
-function showRunChange(item, text) {
+/**
+ * Redraws the wishlist and the open runs dialog, then returns to the control matching focus in the dialog, or on the card when no
+ * dialog is open: the start field by default, so several runs can be typed in a row.
+ */
+function showRunChange(item, text, focus = '[data-run=from]') {
     save();
     render();
     const openPanel = qs('#md .runs-panel');
-    if (openPanel) {
+    if (openPanel)
         openPanel.outerHTML = runsPanel(item);
-        qs('#md [data-run=from]')?.focus({ preventScroll: true });
-    }
+    qs(`${openPanel ? '#md' : `.wi[data-id="${CSS.escape(item.id)}"]`} ${focus}`)?.focus({ preventScroll: true });
     if (text)
         showToast(text);
 }
@@ -175,13 +211,34 @@ function addWishlistRun(button) {
     showRunChange(item, t('runAdded').replace('{range}', runRange(run)).replace('{n}', run.count));
 }
 
-/** Takes back one run of a range, or the whole range. */
+/** Takes back one run of a range, staying on its count, or the whole range. */
 function takeBackWishlistRun(button, all) {
     const item = editableRunItem(button.dataset.id), [from, to] = button.dataset.v.split('-').map(Number);
     if (!item)
         return;
     removeRun(item, from, to, all);
-    showRunChange(item);
+    showRunChange(item, '', all ? undefined : `[data-run-count][data-v="${button.dataset.v}"]`);
+}
+
+/** Counts a recorded range once more, from the dialog or the card's picked run, staying on the same button. */
+function countWishlistRun(button) {
+    const item = editableRunItem(button.dataset.id), run = item && runByKey(item, button.dataset.v);
+    if (!run)
+        return;
+    recordRun(item, run.from, run.to);
+    showRunChange(item, '', `[data-act=wrunmore][data-v="${button.dataset.v}"]`);
+}
+
+/** A typed count replaces the range's count; anything but a whole number in bounds is explained and changes nothing. */
+function setWishlistRunCount(input) {
+    const item = editableRunItem(input.dataset.id), run = item && runByKey(item, input.dataset.v);
+    if (!run)
+        return;
+    const valid = /^\d+$/.test(input.value.trim()) && setRunCount(item, run.from, run.to, +input.value);
+    input.setCustomValidity(valid ? '' : t('runErrCount').replace('{n}', RUN_COUNT_MAX));
+    if (!valid)
+        return input.reportValidity();
+    showRunChange(item, '', `[data-run-count][data-v="${input.dataset.v}"]`);
 }
 
 /**
