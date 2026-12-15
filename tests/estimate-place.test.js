@@ -207,50 +207,113 @@ test('the place form offers the action that fits the level and the positions of 
     let html = draw("id: 'c4'");
     assert.match(html, /min=1 max=10 step=1 required.*value="6"/);
     assert.match(html, /<button type=submit class=pri>Move<\/button>/);
-    assert.match(html, /between #3 and #8\. The position is your choice\./);
+    assert.match(html, /between #3 and #8\. The position is your choice\. Pick a level in the list and this one takes its position, or type the position\./);
+    assert.match(html, /aria-describedby="est-position-hint est-position-place".*<p id=est-position-place class=estimate-placement>#6: between Level 5 and Level 6\.<\/p>/s, 'it leaves its own place first');
     html = draw("id: 'c10'");
     assert.match(html, /max=11 .*<button type=submit class=pri>Place<\/button>/s);
+    assert.match(html, />#10: between Level 8 and Level 9\.</);
     html = draw(`level: ${NEW}, attempts: '5000', seconds: 18000`);
     assert.match(html, /max=11 .*value="5".*<button type=submit class=pri>Add to the list<\/button>/s);
     html = draw(`level: { ...${NEW}, kind: 'platform' }, attempts: '2', seconds: 2`);
     assert.match(html, /max=2 .*value="1"/s);
+    assert.match(html, />#1: first, above Plat 0\.</);
     assert.match(html, /Your similar level with a rank is #1/);
     f.app('profile.order.classic = []');
     html = draw("id: 'c4'");
     assert.match(html, /None of your most similar levels has a rank/);
     assert.match(html, /max=1 .*value=""/s);
+    assert.match(html, /<p id=est-position-place class=estimate-placement><\/p>/, 'no position, no sentence');
 });
 
 test('without references there is nothing to place, and read-only profiles cannot place or pick positions', async () => {
     const f = screen();
     assert.equal(f.app("ui.estimate = emptyEstimate(); estimatePlace(estimateResult())"), '');
     f.app("ui.estimate = { ...emptyEstimate(), id: 'c10' }");
-    assert.match(f.app('estimateResults()'), /data-act=estimate-use data-v=\d+>Use #\d+</);
+    assert.match(f.app('estimateResults()'), /<button type=button class="obj stat-card estimate-card[^"]*" data-act=estimate-use data-v=\d+ aria-pressed=(true|false)/);
     f.app('viewing = { identity: {} }');
     assert.equal(f.app('estimatePlace(estimateResult())'), '');
-    assert.doesNotMatch(f.app('estimateResults()'), /estimate-use/);
+    assert.match(f.app('estimateResults()'), /class=estimate-ranking/, 'the ranking is still shown to read');
+    assert.doesNotMatch(f.app('estimateResults()'), /estimate-use|estimate-end|is-chosen/);
     const before = f.order('classic');
     await f.submit(1);
     assert.deepEqual(f.order('classic'), before);
     assert.equal(f.app('ui.tab'), 'compare');
 });
 
-test('a typed or picked position stays while other references are explored and is forgotten with the target', () => {
+test('a typed or picked position stays while the ranking is browsed and is forgotten with the target', () => {
     const f = screen();
     const place = () => f.app('estimatePlace(estimateResult())').match(/id=est-position [^>]*value="([^"]*)"/)[1];
     f.app("ui.estimate = { ...emptyEstimate(), id: 'c10' }");
     assert.equal(place(), '10');
     f.document.body.oninput({ target: { id: 'est-position', value: '4', dataset: {} } });
     assert.equal(place(), '4');
-    f.app('ui.estimate.page = 1');
-    assert.equal(place(), '4');
     const input = f.nodes['#est-position'] = { focus() { f.focused.push('position'); } };
     f.app('ACTIONS')['estimate-use']({ dataset: { v: '8' } });
     assert.equal(input.value, 8);
-    assert.deepEqual(f.focused, ['position']);
+    assert.deepEqual(f.focused, [], 'the focus stays on the picked card');
     assert.equal(place(), '8');
     f.app("ui.estimate = emptyEstimate(); ui.estimate.id = 'c10'");
     assert.equal(place(), '10');
+});
+
+/** A ranking pane with cards at the given ranks, 80 px apart, that records how it is scrolled. */
+function rankingPane(f, ranks) {
+    const rows = ranks.map(rank => {
+        const card = { classes: new Set(), attrs: {}, offsetWidth: 300, matches: () => true, setAttribute(name, value) { card.attrs[name] = value; } };
+        card.classList = { toggle: (name, on) => on ? card.classes.add(name) : card.classes.delete(name), add: name => card.classes.add(name), remove: name => card.classes.delete(name) };
+        const row = { dataset: { rank: String(rank) }, offsetTop: rank * 80, offsetHeight: 72, firstElementChild: card };
+        card.parentElement = row;
+        return row;
+    });
+    const pane = f.nodes['.estimate-ranking'] = { clientHeight: 400, scrolls: [], scrollTo(options) { pane.scrolls.push(options); },
+        querySelectorAll: selector => selector == '[data-rank]' ? rows : rows.map(row => row.firstElementChild),
+        querySelector: selector => rows.find(row => selector == `[data-rank="${row.dataset.rank}"]`) ?? null };
+    return { pane, cards: rows.map(row => row.firstElementChild) };
+}
+
+test('picking a card or typing a position marks only that card and says where the level goes, without redrawing the ranking', () => {
+    const f = screen();
+    f.app("ui.estimate = { ...emptyEstimate(), id: 'c10' }");
+    const { pane, cards } = rankingPane(f, [1, 2, 10, 11]);
+    f.context.matchMedia = () => ({ matches: true });
+    f.nodes['#est-position-place'] = { textContent: '' };
+    f.nodes['#est-position'] = {};
+    const pressed = () => cards.map(card => card.attrs['aria-pressed']);
+    f.app('ACTIONS')['estimate-use']({ dataset: { v: '2' } });
+    assert.deepEqual(pressed(), ['false', 'true', 'false', 'false']);
+    assert.deepEqual(cards.map(card => card.classes.has('is-chosen')), [false, true, false, false]);
+    assert.equal(f.nodes['#est-position-place'].textContent, '#2: between Level 0 and Level 1.');
+    assert.equal(pane.scrolls.length, 0, 'a picked card is already in view');
+    f.document.body.oninput({ target: { id: 'est-position', value: '11', dataset: {} } });
+    assert.deepEqual(pressed(), ['false', 'false', 'false', 'true']);
+    assert.equal(f.nodes['#est-position-place'].textContent, '#11: last, after Level 9.');
+    assert.deepEqual(plain(pane.scrolls), [{ top: 11 * 80 - (400 - 72) / 2, behavior: 'instant' }], 'the typed position is brought to the middle of the ranking');
+    f.document.body.oninput({ target: { id: 'est-position', value: '12', dataset: {} } });
+    assert.deepEqual(pressed(), ['false', 'false', 'false', 'false']);
+    assert.equal(f.nodes['#est-position-place'].textContent, '', 'a position outside the list puts it nowhere');
+    assert.equal(pane.scrolls.length, 1);
+    f.context.matchMedia = () => ({ matches: false });
+    f.document.body.oninput({ target: { id: 'est-position', value: '1', dataset: {} } });
+    assert.equal(pane.scrolls.at(-1).behavior, 'smooth');
+});
+
+test('a shortcut scrolls the ranking to the middle of its levels, stays marked as the one in view and flashes only its cards', () => {
+    const f = screen();
+    f.app("ui.estimate = { ...emptyEstimate(), id: 'c10' }");
+    const { pane, cards } = rankingPane(f, [1, 2, 3, 4, 5, 6, 7]);
+    f.context.matchMedia = () => ({ matches: true });
+    const shortcut = (from, to) => ({ dataset: { v: String(from), to: String(to) }, attrs: {}, setAttribute(name, value) { this.attrs[name] = value; }, removeAttribute(name) { delete this.attrs[name]; } });
+    const shortcuts = [shortcut(1, 1), shortcut(4, 6)];
+    f.nodes['.estimate-shortcuts'] = { querySelectorAll: () => shortcuts };
+    const flashing = () => cards.flatMap((card, index) => card.classes.has('is-flash') ? [index + 1] : []);
+    f.app('ACTIONS')['estimate-jump'](shortcuts[1]);
+    assert.deepEqual(plain(pane.scrolls), [{ top: 5 * 80 - (400 - 72) / 2, behavior: 'instant' }]);
+    assert.deepEqual(flashing(), [4, 5, 6]);
+    assert.deepEqual(shortcuts.map(button => button.attrs['aria-current']), [undefined, 'true']);
+    f.app('ACTIONS')['estimate-jump'](shortcuts[0]);
+    assert.deepEqual(flashing(), [1]);
+    assert.deepEqual(shortcuts.map(button => button.attrs['aria-current']), ['true', undefined]);
+    assert.equal(pane.scrolls.at(-1).top, 80 - (400 - 72) / 2);
 });
 
 test('placeInOrder keeps unknown ids of the saved order and moves a position outside the list inside', () => {

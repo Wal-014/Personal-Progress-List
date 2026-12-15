@@ -16,7 +16,7 @@ function fixture() {
         querySelector: selector => selector == 'dialog.estimate-overlay' ? overlay : null
     };
     const { app, context } = loadScripts(['js/config.js', 'js/i18n.js', 'js/utils.js', 'js/level-rating.js', 'js/estimate.js', 'js/state.js', 'js/components/faces.js', 'js/components/help-tip.js',
-        'js/components/duration-input.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js',
+        'js/components/duration-input.js', 'js/nlw.js', 'js/components/nlw-tier.js', 'js/components/list-view.js', 'js/components/rating-input.js', 'js/components/levels.js', 'js/components/search.js', 'js/components/rankings.js',
         'js/components/estimate-place.js', 'js/components/estimate-screen.js', 'js/components/estimate-form.js', 'js/components/dialogs.js'], {
         document, localStorage: {}, Event: class { constructor(type, init) { this.type = type; this.bubbles = init?.bubbles; } }, Node: {}
     });

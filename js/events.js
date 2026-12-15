@@ -178,13 +178,13 @@ const ACTIONS = {
     'compare-view': a => setCompareView(a.dataset.v),
     'compare-kind': a => setComparisonKind(a.dataset.v),
     'estimate-path': a => showEstimatePath(a.dataset.v),
-    'estimate-cancel': () => showEstimatePath(null),
+    'estimate-back': () => showEstimatePath(null),
     'estimate-kind': a => setEstimateOwnKind(a.dataset.v),
     'estimate-own': (a, id) => chooseOwnEstimate(id),
     'estimate-form': a => openFormEstimate(a.form),
     'estimate-close': () => closeFormEstimate(),
     'estimate-clear': () => clearEstimate(),
-    'estimate-page': a => setEstimatePage(+a.dataset.v),
+    'estimate-jump': a => jumpToEstimateRank(a),
     'estimate-use': a => useEstimatePosition(+a.dataset.v),
     'compare-pick': (a, id) => pickComparisonLevel(id),
     'compare-option': (button, id) => {
@@ -336,7 +336,10 @@ const ACTIONS = {
         });
     },
     wstatus: (a, id) => setWishlistStatus(id, a.dataset.v),
+    wruns: a => openRunsDialog(a),
+    wrunpick: a => pickWishlistRun(a),
     wrunadd: a => addWishlistRun(a),
+    wrunmore: a => countWishlistRun(a),
     wrunless: a => takeBackWishlistRun(a, false),
     wrundel: a => takeBackWishlistRun(a, true),
     wask: (a, id) => askTransfer(currentWishlist().items.find(i => i.id == id), false),
@@ -680,7 +683,7 @@ document.body.oninput = e => {
     if (e.target.form?.id == 'estimate-metrics')
         setEstimateMetrics(e.target.form);
     if (e.target.id == 'est-position')
-        ui.estimate.position = e.target.value;
+        setEstimatePosition(e.target.value);
     if (e.target.id == 'gdq')
         scheduleLevelSearch();
     if (e.target.id == 'est-own-q')
@@ -700,6 +703,8 @@ document.body.onchange = e => {
         return setLevelFilter(input);
     if (ds.wp != null)
         return setWishlistPercent(input);
+    if (ds.runCount != null)
+        return setWishlistRunCount(input);
     if (ds.tc != null)
         return setTagColor(input);
     if (ds.tn != null)
@@ -776,10 +781,11 @@ document.addEventListener('toggle', e => {
         optionsPanel.querySelector('label:not([hidden]) input')?.focus({ preventScroll: true });
 }, true);
 document.addEventListener('focusout', e => durationBlur(e));
-document.addEventListener('toggle', e => e.target.matches?.('.wruns') && rememberRunHistory(e.target), true);
 document.addEventListener('toggle', openedHelp, true);
 document.addEventListener('pointerover', hoverHelp);
 document.addEventListener('pointerout', hoverHelp);
+for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout'])
+    document.addEventListener(type, e => previewWishlistRun(e));
 document.addEventListener('click', pinHelp, true);
 document.addEventListener('scroll', closeHelpOnScroll, { capture: true, passive: true });
 document.addEventListener('focusin', e => {
@@ -821,6 +827,11 @@ function escapeKeydown(e) {
     // An open explanation closes by itself and must not take the panel with it.
     if (e.key != 'Escape' || qs('.help-pop:popover-open'))
         return false;
+    if (e.target.matches?.('[data-act=wrunpick]') && dismissRunPick()) {
+        e.preventDefault();
+        e.stopPropagation();
+        return true;
+    }
     const dropdown = e.target.closest('.ms[open], .settings-picker[open]');
     if (dropdown) {
         e.preventDefault();

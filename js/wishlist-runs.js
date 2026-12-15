@@ -81,3 +81,30 @@ function coverageSegments(pct, runs) {
         end = next.to;
     }
 }
+
+/** Sets how many times a recorded range was reached; its start, its end and the progress from 0% stay. False for an unknown range or a count out of bounds. */
+function setRunCount(item, from, to, count) {
+    const run = findRun(item, from, to);
+    if (!run || !Number.isInteger(count) || count < 1 || count > RUN_COUNT_MAX)
+        return false;
+    run.count = count;
+    return true;
+}
+
+/** Colours the bar tells runs apart with; the stylesheet defines one per slot. */
+const RUN_COLORS = 8;
+
+/**
+ * A colour slot per run that stays with its range. In recording order each run takes the first free slot from one its start and end
+ * pick, so a new run never recolours the others and up to RUN_COLORS runs never share one; past that, colours repeat.
+ */
+function runColorSlots(runs) {
+    const slots = new Map(), used = new Set();
+    for (const run of runs || []) {
+        const start = (run.from * 31 + run.to) % RUN_COLORS;
+        const free = Array.from({ length: RUN_COLORS }, (_, step) => (start + step) % RUN_COLORS).find(slot => !used.has(slot));
+        slots.set(run, free ?? start);
+        used.add(free ?? start);
+    }
+    return slots;
+}
