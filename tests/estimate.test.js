@@ -344,7 +344,7 @@ test('the estimator starts with the two paths, each path searches its own way, a
     f.app('ACTIONS')['estimate-path']({ dataset: { v: 'own' } });
     assert.equal(f.app('ui.estimate.path'), 'own');
     let flow = f.nodes['.estimate-flow'].innerHTML;
-    assert.match(flow, /<span class=estimate-step>Search in my list<\/span><button type=button data-act=estimate-cancel>Cancel<\/button>/);
+    assert.match(flow, /<div class=estimate-path><button type=button data-act=estimate-back><svg[^]*?<\/svg><span>Back<\/span><\/button><span class=estimate-step>Search in my list<\/span><\/div>/);
     assert.match(flow, /data-act=estimate-kind data-v="classic" aria-pressed=true>Classic<.*data-act=estimate-kind data-v="platform" aria-pressed=false>Platformer</s);
     assert.match(flow, /<label for=est-own-q>Level name or ID<\/label><input id=est-own-q type=search/);
     assert.doesNotMatch(flow, /id=gdq/);
@@ -356,7 +356,7 @@ test('the estimator starts with the two paths, each path searches its own way, a
     f.app('ACTIONS')['estimate-clear']();
     assert.equal(f.focused.at(-1)[0], '#est-own-q', 'another level is searched where the first one was');
     assert.equal(f.app('ui.estimate.path'), 'own');
-    f.app('ACTIONS')['estimate-cancel']();
+    f.app('ACTIONS')['estimate-back']();
     assert.deepEqual(plain(f.app('ui.estimate')), plain(f.app('emptyEstimate()')));
     assert.match(f.nodes['.estimate-flow'].innerHTML, /data-act=estimate-path/);
     assert.equal(f.focused.at(-1)[0], '.estimate-choice');
